@@ -23,7 +23,7 @@ for name in ('personal-project-pages','personal-system-tools'):
     plugins.append({'id':manifest['id'],'version':manifest['version'],'minAppVersion':manifest['minAppVersion']})
     for p in sorted(folder.rglob('*')):
         if p.is_file():add(p.relative_to(ROOT).as_posix(),'.obsidian/plugins/'+name+'/'+p.relative_to(folder).as_posix())
-release={'schemaVersion':1,'version':'1.1.0','systemRoot':'personal-system-starter','plugins':plugins,'files':files}
+release={'schemaVersion':1,'version':'1.1.1','systemRoot':'personal-system-starter','plugins':plugins,'files':files}
 (ROOT/'release.json').write_text(json.dumps(release,ensure_ascii=False,indent=2)+'\n')
 backup=ROOT/'backup';checks={p.name:hashlib.sha256(p.read_text(encoding='utf-8-sig').replace('\r\n','\n').encode()).hexdigest() for p in sorted(backup.iterdir()) if p.is_file() and p.name!='checksums.json'}
 (backup/'checksums.json').write_text(json.dumps(checks,ensure_ascii=False,indent=2)+'\n')

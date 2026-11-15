@@ -1,63 +1,131 @@
 filters:
   and:
-  - file.inFolder("personal-system-starter")
-  - file.ext == "md"
-  - '!("/" + file.path).contains("/91_模板/")'
-  - '!("/" + file.path).lower().contains("/templates/")'
-  - '!file.inFolder("personal-system-starter/99_迁移记录")'
-  - note.is_example != true
-  - note.archived != true
-  - note.type == "interview"
+    - file.inFolder("personal-system-starter")
+    - file.ext == "md"
+    - '!("/" + file.path).contains("/91_模板/")'
+    - '!("/" + file.path).lower().contains("/templates/")'
+    - '!file.inFolder("personal-system-starter/99_迁移记录")'
+    - note.is_example != true
+    - note.archived != true
+    - note.type == "interview"
+formulas:
+  面试日: if(note.interview_date, date(note.interview_date.toString()).date(), null)
+  跟进日: if(note.follow_up_date, date(note.follow_up_date.toString()).date(), null)
+  已结束: '["已接受", "已结束", "挂", "主动放弃"].contains(note.status)'
 properties:
   file.name:
-    displayName: 名称
-  note.status:
-    displayName: 状态
-  note.topic:
-    displayName: 主题
-  note.due:
-    displayName: 截止日期
-  note.priority:
-    displayName: 优先
-  note.parent:
-    displayName: 所属项目
-  note.mastery:
-    displayName: 掌握程度
-  note.created:
-    displayName: 记录日期
-  note.next_review:
-    displayName: 下次复习
+    displayName: 记录
   note.company:
     displayName: 公司
+  note.role:
+    displayName: 岗位
+  note.status:
+    displayName: 状态
+  note.city:
+    displayName: 工作地点
+  note.business:
+    displayName: 业务
+  note.salary:
+    displayName: 薪资
+  note.application_date:
+    displayName: 投递日期
   note.interview_date:
     displayName: 面试日期
-  note.source_url:
-    displayName: 原页面
-  note.type:
-    displayName: 类型
-  note.start:
-    displayName: 开始
-  note.end:
-    displayName: 结束
-  note.import_status:
-    displayName: 迁移状态
+  note.interview_time:
+    displayName: 面试时间
+  note.next_action:
+    displayName: 下一步
+  note.follow_up_date:
+    displayName: 跟进日期
   note.archived:
     displayName: 归档
 views:
-- type: table
-  name: 面试记录
-  order:
-  - file.name
-  - company
-  - status
-  - interview_date
-  - archived
-- type: kanban
-  name: 投递看板
-  groupBy:
-    property: status
-    direction: ASC
-  order:
-  - file.name
-  - company
-  - interview_date
+  - type: table
+    name: 未来 7 天面试
+    filters:
+      and:
+        - '!formula.已结束'
+        - formula.面试日 && formula.面试日 >= today() && formula.面试日 < today() + "7d"
+    order:
+      - file.name
+      - interview_date
+      - interview_time
+      - status
+      - next_action
+    sort:
+      - property: formula.面试日
+        direction: ASC
+      - property: interview_time
+        direction: ASC
+  - type: table
+    name: 到期跟进
+    filters:
+      and:
+        - '!formula.已结束'
+        - formula.跟进日 && formula.跟进日 <= today()
+    order:
+      - file.name
+      - next_action
+      - follow_up_date
+      - status
+    sort:
+      - property: formula.跟进日
+        direction: ASC
+  - type: kanban
+    name: 投递看板
+    groupBy:
+      property: note.status
+      direction: ASC
+    groupOrder:
+      - 感兴趣
+      - 申请
+      - 与hr沟通
+      - 一轮
+      - 二轮
+      - 三轮
+      - 等反馈
+      - 收到offer
+      - 已接受
+      - 已结束
+      - 挂
+      - 主动放弃
+      - null
+    order:
+      - file.name
+      - role
+      - interview_date
+      - next_action
+  - type: table
+    name: 面试记录
+    order:
+      - file.name
+      - company
+      - role
+      - status
+      - city
+      - business
+      - salary
+      - application_date
+      - interview_date
+      - next_action
+      - follow_up_date
+      - archived
+    sort:
+      - property: formula.面试日
+        direction: DESC
+  - type: table
+    name: 本月面试
+    filters:
+      and:
+        - formula.面试日 && formula.面试日.format("YYYY-MM") == today().format("YYYY-MM")
+    order:
+      - file.name
+      - role
+      - interview_date
+      - interview_time
+      - status
+    sort:
+      - property: formula.面试日
+        direction: ASC
+      - property: interview_time
+        direction: ASC

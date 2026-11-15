@@ -7,7 +7,7 @@
 ## 首次安装
 
 1. 解压整个 ZIP。不要在 ZIP 预览窗口内直接运行。
-2. 打开 Obsidian 的目标库和 Clash Verge，确认 Local REST API with MCP 插件已启用，HTTP 27123 已开启。
+2. 打开 Obsidian 的目标库，确认 Local REST API with MCP 插件及本机 MCP 地址可用。使用代理时启动已配置的代理程序。
 3. 双击 `01-Install.cmd`，使用平时登录的 Windows 账户运行。通常不需要管理员权限。
 4. 等安装窗口提示后，复制 **OpenAI Runtime API Key**，回窗口按回车；等第二次提示，再复制 **Obsidian 插件 API Key**，按回车。不要把密钥粘贴到命令行或聊天里。
 5. 出现“安装完成”后可以关闭窗口。稍等后双击桌面的 **Obsidian Tunnel - Status** 检查状态。
@@ -35,6 +35,12 @@
 | `07-Logs.cmd` | 用记事本查看日志 |
 
 安装位置：`%LOCALAPPDATA%\ObsidianTunnel`。桌面会创建 Status 和 Start 快捷方式。其他管理入口也可以直接在这个安装目录运行。原下载和解压目录在成功安装后可以移走；原 `tunnel-client.exe` 文件及它的目录仍需保留。
+
+### 关闭窗口与后台进程
+
+此启动包会检查配套程序，手动关闭 Obsidian 后可能再次打开窗口。如果希望手动关窗后保持关闭，先使用 `04-Stop.cmd` 暂停本包，再关 Obsidian。下次需要 ChatGPT 访问时打开正确的库并运行 `03-Start.cmd`。即使隧道进程在线，只要 Obsidian 里的 MCP 插件没在运行，ChatGPT 就无法访问该库。
+
+如果只需要电脑和手机继续同步文件，保持 Syncthing 在线即可。它有自己的登录启动任务。[安卓同步与后台设置](../docs/android-syncthing.md)
 
 ## 状态判断
 

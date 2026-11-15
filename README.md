@@ -20,12 +20,14 @@
 | 收集与分类 | 内置去向下拉框，套模板并移动原记录，保留原文与来源 |
 | 项目 | 父子项目、任务与文档入口、状态、下一步、卡点、归档恢复 |
 | 学习 | 知识库、主题章节、复习计划、原始回答与验收记录 |
+| 求职 | 近期面试、到期跟进、投递看板与面试复盘模板 |
+| 安卓同步 | Windows 与安卓通过 Syncthing 双向同步、按需启动 |
 | 行动与回顾 | 任务计时、甘特图、每日及每周回顾 |
 | ChatGPT 互联 | Local REST API with MCP + OpenAI Secure MCP Tunnel 教程 |
 | Windows 常驻 | 当前用户密钥加密、登录自启、守护、状态与日志入口 |
 | 维护 | 本地版本备份与恢复、剪藏模板、通用 AI 协作指令 |
 
-版本：方案 **1.1.0**，项目页面助手 **0.5.1**，Personal System Tools **0.2.1**，备份工具 **1.0.0**。源码和可安装文件都在仓库内，无需回到作者聊天附件找插件。
+版本：方案 **1.1.1**，项目页面助手 **0.5.1**，Personal System Tools **0.2.1**，备份工具 **1.0.0**。源码和可安装文件都在仓库内，无需回到作者聊天附件找插件。
 
 ## 快速安装空白系统
 
@@ -39,7 +41,7 @@ cd obsidian-ai-workflow
 .\setup\Install-System.ps1 -VaultPath "E:\Notes\MyVault"
 ```
 
-在 Obsidian 中打开目标文件夹为库，信任并启用两个自定义插件，确认核心插件 Bases 可用。打开 `personal-system-starter/00_首页.md`，按 Ctrl+E 切换阅读模式。接着按[迁移手册](docs/codex-migration.md)配置本人的 MCP、隧道和 ChatGPT，按需设置备份、剪藏。
+在 Obsidian 中打开目标文件夹为库，信任并启用两个自定义插件，确认核心插件 Bases 可用。打开 `personal-system-starter/00_首页.md`，按 Ctrl+E 切换阅读模式。接着按[迁移手册](docs/codex-migration.md)配置本人的 MCP、隧道和 ChatGPT，按需设置备份、剪藏和[安卓手机同步](docs/android-syncthing.md)。
 
 安装需要 PowerShell 5.1+，无需 Node/Python。Windows 常驻及备份调度按 Windows 提供；其他系统可用 PowerShell 7 部署本地文件，常驻服务须另外适配，尚未宣称跨系统端到端验收。
 
@@ -54,6 +56,8 @@ cd obsidian-ai-workflow
 Obsidian 的 MCP 服务由本机 `tunnel-client` 通过出站 HTTPS 连接 OpenAI，供已授权的 ChatGPT 调用。每位用户配置自己的库、插件 Key、Runtime Key、Tunnel ID 和组织/工作区关联。
 
 - [逐步接入说明](docs/tunnel-setup.md)
+- [更换 ChatGPT 账号或工作区](docs/tunnel-setup.md#更换-chatgpt-账号或工作区)
+- [Windows 与安卓同步 Obsidian](docs/android-syncthing.md)
 - [可配置 Windows 后台启动](windows/README.md)
 - [OpenAI 官方 Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
 - [Local REST API with MCP 官方项目](https://github.com/coddingtonbear/obsidian-local-rest-api)

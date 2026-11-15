@@ -11,7 +11,7 @@ For migration, read README.md, docs/codex-migration.md and release.json first.
 4. Install Local REST API with MCP from its official source. Configure the user's own API key locally. Verify authenticated local service access, then inspect the actual MCP tool list. Do not assume this chat has an Obsidian connector because another chat did.
 5. Follow current OpenAI Secure MCP Tunnel docs and `tunnel-client help quickstart`. Reuse suitable resources. Configure the user's own organization/workspace association and profile; run doctor, start the client, verify readiness, then make a real ChatGPT MCP call. `started` or a process ID alone is not proof.
 6. Use windows/Install.ps1 for the optional current-user supervisor. Supply ClientExe/Profile/McpUrl/ProxyUrl explicitly as appropriate; an empty ProxyUrl is direct connection. Account/key entry and workspace permissions are user-local steps. Never request secrets in chat or put them in command arguments, git, logs or screenshots.
-7. Offer backup/ and clipper/ as separate optional setup steps. Verify actual backup/restore and webpage import; do not mark an unperformed step done.
+7. Offer backup/, clipper/ and Android Syncthing (docs/android-syncthing.md) as separate optional setup steps. Verify actual backup/restore, webpage import and both directions of file sync when installed; do not mark an unperformed step done.
 8. Report observed checkpoints and exact remaining blockers. Connection is complete only after a real ChatGPT read/create/readback succeeds. Preserve test records until the user chooses how to remove them.
 
 ## Writing notes

@@ -4,7 +4,7 @@
 
 让 ChatGPT 通过 MCP 读取和维护本机 Obsidian，用于章节学习、项目规划、任务整理和回顾。这份 README 按从零搭建到日常使用的顺序说明。
 
-搭建完成后：登录 Windows，打开正确的 Obsidian 库和 Clash，隧道在后台运行；在 ChatGPT 中选择已连接的 Obsidian 应用，就可以操作笔记。
+搭建后，在 Windows 打开正确的 Obsidian 库并运行隧道。配置了代理时，同时启动自己的代理。在 ChatGPT 中选择已连接的 Obsidian 应用即可操作笔记。
 
 ## 1. 准备环境和项目文件
 
@@ -118,7 +118,7 @@ cd obsidian-ai-workflow
 | 状态 | 下一步 |
 |---|---|
 | `WaitingForObsidian` | 打开正确的库，检查插件、HTTP 27123 和 Key |
-| `WaitingForClash` | 检查 Clash 和代理端口 7897 |
+| `WaitingForClash` | 检查 Status 显示的代理地址与端口 |
 | 隧道进程运行中 | 继续检查控制连接，进程运行不能单独证明连通 |
 | OpenAI 控制连接为 `ok` | 到 ChatGPT 实际读取笔记验证 |
 
@@ -155,9 +155,37 @@ cd obsidian-ai-workflow
 - “把这个明确的下一步动作记成任务，缺少日期的先留空。”
 - “根据本周实际记录做回顾，区分计划与完成。”
 
-日常使用时，登录 Windows 后保持正确的 Obsidian 库和 Clash 运行，隧道会自动后台启动，无需每天重新输入密钥。第一次重启后再次用 Status 和 ChatGPT 读取验证自启；此项需要每个新环境实际验证，不能沿用其他电脑的结论。
+设置登录自启后，保持正确的 Obsidian 库运行。使用代理时，确保配置的代理可用。日常无需重新输入密钥。第一次重启后再次用 Status 和 ChatGPT 读取验证自启；此项需要每个新环境实际验证，不能沿用其他电脑的结论。
 
 电脑需要开机、联网，不能进入睡眠或休眠。关机后的持续访问需要另行部署到常开设备，并准备笔记副本和 MCP 服务。
+
+### 更换 ChatGPT 账号或工作区
+
+1. 在新账号的目标工作区打开 [ChatGPT 插件](https://chatgpt.com/plugins)，确认有「添加自定义 MCP 服务」，并能选择「隧道」。在 [Platform 隧道设置](https://platform.openai.com/settings/organization/tunnels) 确认旧隧道所属组织，以及目标 ChatGPT 工作区是否已关联。平台组织权限与 ChatGPT 工作区权限要各自满足。
+2. 若旧隧道可以授权给目标工作区，沿用原本的本地客户端和隧道，在目标工作区创建或安装对应的 MCP 应用。若旧隧道无法授权，在可管理的 Platform 组织创建新隧道，关联目标工作区，并按组织配置创建有 Tunnels Read + Use 的 Runtime Key。创建或修改隧道需要 Tunnels Read + Manage。
+3. 新旧隧道并行时，分别初始化不同的客户端 profile，使用不同的本机健康端口。本仓库 Windows 安装器的设置、凭证和计划任务属于单套安装，改 profile 再运行安装器会改用同一套运行位置。验证期间保留旧安装，新隧道先按客户端 CLI 单独运行。两个客户端可以使用同一个本地 MCP URL 和 Obsidian 插件 Key。
+4. 回到新工作区添加 Tunnel 连接。若正在使用本仓库由客户端注入静态插件 Key 的方案，身份验证选单独的「无需身份验证」。保持新隧道在线，用实际 MCP 调用完成读取、创建独立测试笔记、回读。确认新链路可用后，再按需停止旧链路并更新 Windows 登录启动。若要撤销旧隧道或密钥，先确认没有其他工作区或服务在使用。
+
+并行验证时，在单独的 PowerShell 窗口运行以下命令。先用第 5 节的 `init` 指令建立示例 profile `obsidian-next`，并确认本机健康端口未被占用。示例中的客户端位于当前目录。
+
+```powershell
+try {
+    $runtimeKey = Read-Host '输入新隧道的 Runtime Key' -AsSecureString
+    $obsidianKey = Read-Host '输入目标库的 Obsidian 插件 Key' -AsSecureString
+    $env:CONTROL_PLANE_API_KEY = [pscredential]::new('runtime', $runtimeKey).GetNetworkCredential().Password
+    $env:OBSIDIAN_AUTH = 'Bearer ' + [pscredential]::new('obsidian', $obsidianKey).GetNetworkCredential().Password
+    $env:MCP_EXTRA_HEADERS = 'Authorization: env:OBSIDIAN_AUTH'
+    $env:MCP_DISCOVERY_EXTRA_HEADERS = 'Authorization: env:OBSIDIAN_AUTH'
+    $env:NO_PROXY = 'localhost,127.0.0.1,::1'
+    .\tunnel-client.exe run --profile obsidian-next --health.listen-addr 127.0.0.1:8081
+} finally {
+    Remove-Item Env:CONTROL_PLANE_API_KEY, Env:OBSIDIAN_AUTH, Env:MCP_EXTRA_HEADERS, Env:MCP_DISCOVERY_EXTRA_HEADERS, Env:NO_PROXY -ErrorAction SilentlyContinue
+}
+```
+
+保持这个窗口运行，在 ChatGPT 验收新连接。需要代理时按实际客户端的 `help quickstart` 检查代理参数。转为后台运行前先退出临时客户端，再按 [Windows 启动包](../windows/README.md) 安装新 profile，并输入新 Runtime Key 与现有库的插件 Key。
+
+遇到「Invalid URL」，先核对表单是否选了「隧道」，以及填入的是自己的 Tunnel ID。出现「MCP 服务器拒绝访问」时，分别检查工作区关联、操作权限、客户端就绪及所选身份验证方式。Runtime Key 与插件 Key 仅在本机安全输入。
 
 ## 常见问题和维护入口
 

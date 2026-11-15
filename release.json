@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "systemRoot": "personal-system-starter",
   "plugins": [
     {
@@ -83,7 +83,7 @@
     {
       "source": "vault-template/personal-system-starter/05_求职/求职中心.md",
       "destination": "personal-system-starter/05_求职/求职中心.md",
-      "sha256": "5964db90645c1305065c914321cfced6827dd8a77e1bca8c89ee71bcafb04591"
+      "sha256": "35f03b642309691f3f20a0d0cef90e2578a78f76f5f9749e2af131785544a67d"
     },
     {
       "source": "vault-template/personal-system-starter/05_求职/面试记录/.keep",
@@ -163,7 +163,7 @@
     {
       "source": "vault-template/personal-system-starter/90_视图/求职.base",
       "destination": "personal-system-starter/90_视图/求职.base",
-      "sha256": "231ed1936689acdbeaa197021f98a65cb7f58826cae7516e46e54774afb959bd"
+      "sha256": "5767a7b0e7dbddacc3bc88971b42d27b98460088154b144b813a367a2b444b1b"
     },
     {
       "source": "vault-template/personal-system-starter/90_视图/生活.base",
@@ -228,7 +228,7 @@
     {
       "source": "vault-template/personal-system-starter/91_模板/面试.md",
       "destination": "personal-system-starter/91_模板/面试.md",
-      "sha256": "4cdb12759cde0250f34830c062afa499ee03368e6bbfe52980d7c4ec357cda50"
+      "sha256": "b7a418bcad9313a297d53ab56d92eb53f085d5cbd643481b820b473834a2018f"
     },
     {
       "source": "vault-template/personal-system-starter/91_模板/项目.md",
