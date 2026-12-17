@@ -25,3 +25,26 @@ Read the target vault's AI collaboration agreement and actual template. Search b
 - Keep the starter empty of personal notes, tasks, progress, imported snapshots and credentials. Only the generic file allowlist in release.json is installed.
 - Never publish a user's real `.obsidian`, plugin data.json, backup archives, runtime state, API keys or tunnel profile. Do not enable chat/API access or install this on a remote person's computer without their own authorization.
 - Update component versions, CHANGELOG.md, docs/verification.md and migration docs when behavior changes. Preserve newer installed plugins and edited pages.
+
+## 仓库协作技能
+
+使用中文交流。优先读取 .agents/skills/ 下与任务对应的 SKILL.md。若当前检出目录尚未安装技能，直接读取下列同名源文件。
+
+- [obsidian-personal-system](skills/obsidian-personal-system/SKILL.md) 负责分类、迁移边界与学习证据。
+- [obsidian-markdown](skills/obsidian-markdown/SKILL.md) 负责属性、双链与嵌入。
+- [obsidian-bases](skills/obsidian-bases/SKILL.md) 负责视图范围、过滤与排序。
+- [json-canvas](skills/json-canvas/SKILL.md) 负责关系图和引用校验。
+
+发布只使用通用模板。不要将真实 ME.md、工作区状态、私人项目或用户数据带入仓库。vault-example 是独立的虚构演示库，不随安装器写入目标库。
+
+在可写的检出目录中，如需通过 .agents 自动发现技能，可在仓库根目录运行以下命令。已存在的技能保留原样。
+
+```powershell
+$target = New-Item -ItemType Directory -Path .agents/skills -Force
+foreach ($skill in Get-ChildItem -Directory skills) {
+    $dest = Join-Path $target.FullName $skill.Name
+    if (!(Test-Path -LiteralPath $dest)) {
+        Copy-Item -LiteralPath $skill.FullName -Destination $dest -Recurse
+    }
+}
+```

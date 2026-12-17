@@ -9,6 +9,8 @@ main = main.replace('const Core = require("./core");', wrap("Core", "core.js"))
   .replace('const buildProjectCore = require("./project-core");', wrap("buildProjectCore", "project-core.js"))
   .replace('const buildProjectViews = require("./project-views");', wrap("buildProjectViews", "project-views.js"))
   .replace('const buildStudyCore = require("./study-core");', wrap("buildStudyCore", "study-core.js"))
-  .replace('const buildStudyViews = require("./study-views");', wrap("buildStudyViews", "study-views.js"));
+  .replace('const buildStudyViews = require("./study-views");', wrap("buildStudyViews", "study-views.js"))
+  .replace('const buildLearningCore = require("./learning-core");', wrap("buildLearningCore", "learning-core.js"))
+  .replace('const buildLearningViews = require("./learning-views");', wrap("buildLearningViews", "learning-views.js"));
 fs.writeFileSync(path.join(base, "plugin/main.js"), main);
 console.log("Built standalone plugin/main.js");

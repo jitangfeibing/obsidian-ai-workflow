@@ -1,0 +1,72 @@
+filters:
+  and:
+  - '!file.inFolder("personal-system-starter/91_模板")'
+  - file.inFolder("personal-system-starter")
+  - file.ext == "md"
+  - '!("/" + file.path).contains("/91_模板/")'
+  - '!("/" + file.path).lower().contains("/templates/")'
+  - '!file.inFolder("personal-system-starter/99_迁移记录")'
+  - note.is_example != true
+  - note.archived != true
+formulas:
+  已完成: '["完成", "已完成", "Done", "done"].contains(note.status)'
+  截止日: if(note.due, date(note.due.toString()).date(), null)
+properties:
+  file.name:
+    displayName: 名称
+  note.status:
+    displayName: 状态
+  note.due:
+    displayName: 截止日期
+  note.parent:
+    displayName: 所属项目
+  note.mastery:
+    displayName: 掌握程度
+  note.next_review:
+    displayName: 计划复习
+  note.created:
+    displayName: 创建日期
+views:
+- type: table
+  name: 延期与阻塞任务
+  filters:
+    and:
+    - note.type == "task"
+    - '!formula.已完成'
+    - or:
+      - note.status == "阻塞"
+      - formula.截止日 && formula.截止日 < today()
+    - '!["取消", "已取消", "cancelled", "canceled"].contains(note.status)'
+  order:
+  - file.name
+  - status
+  - due
+  - parent
+  sort:
+  - property: due
+    direction: ASC
+- type: table
+  name: 待二次验收
+  filters:
+    and:
+    - note.mastery == "有提示完成"
+  order:
+  - file.name
+  - mastery
+  - next_review
+  - status
+  sort:
+  - property: file.mtime
+    direction: ASC
+  limit: 10
+- type: table
+  name: 复盘记录
+  filters:
+    and:
+    - note.type == "review"
+  order:
+  - file.name
+  - created
+  sort:
+  - property: created
+    direction: DESC

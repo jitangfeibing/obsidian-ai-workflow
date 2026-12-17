@@ -30,7 +30,7 @@ jobs:
       - name: Plugin regressions
         shell: powershell
         run: |
-          foreach ($file in @('test.js','home-test.js','project-test.js','study-test.js')) {
+          foreach ($file in @('test.js','home-test.js','project-test.js','study-test.js','learning-test.js')) {
             node (Join-Path 'plugins/personal-project-pages' $file)
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }

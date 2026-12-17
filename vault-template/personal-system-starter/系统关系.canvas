@@ -1,0 +1,168 @@
+{
+  "nodes": [
+    {
+      "id": "0000000000000001",
+      "type": "file",
+      "file": "personal-system-starter/01_收集/收集箱.md",
+      "x": 0,
+      "y": 320,
+      "width": 340,
+      "height": 220,
+      "color": "5"
+    },
+    {
+      "id": "0000000000000002",
+      "type": "file",
+      "file": "personal-system-starter/03_目标与项目/目标与项目.md",
+      "x": 460,
+      "y": 320,
+      "width": 340,
+      "height": 220,
+      "color": "5"
+    },
+    {
+      "id": "0000000000000003",
+      "type": "file",
+      "file": "personal-system-starter/02_行动/事务执行.md",
+      "x": 920,
+      "y": 320,
+      "width": 340,
+      "height": 220,
+      "color": "5"
+    },
+    {
+      "id": "0000000000000004",
+      "type": "file",
+      "file": "personal-system-starter/07_回顾/回顾中心.md",
+      "x": 1380,
+      "y": 320,
+      "width": 340,
+      "height": 220,
+      "color": "4"
+    },
+    {
+      "id": "0000000000000005",
+      "type": "file",
+      "file": "personal-system-starter/04_学习/学习中心.md",
+      "x": 460,
+      "y": 0,
+      "width": 340,
+      "height": 220,
+      "color": "3"
+    },
+    {
+      "id": "0000000000000006",
+      "type": "file",
+      "file": "personal-system-starter/06_刷题/刷题中心.md",
+      "x": 920,
+      "y": 0,
+      "width": 340,
+      "height": 220,
+      "color": "3"
+    },
+    {
+      "id": "0000000000000007",
+      "type": "file",
+      "file": "personal-system-starter/05_求职/求职中心.md",
+      "x": 920,
+      "y": 640,
+      "width": 340,
+      "height": 220,
+      "color": "6"
+    },
+    {
+      "id": "0000000000000008",
+      "type": "file",
+      "file": "personal-system-starter/07_回顾/归档中心.md",
+      "x": 1840,
+      "y": 320,
+      "width": 340,
+      "height": 220,
+      "color": "4"
+    },
+    {
+      "id": "0000000000000009",
+      "type": "file",
+      "file": "personal-system-starter/08_生活/生活记录.md",
+      "x": 1380,
+      "y": 640,
+      "width": 340,
+      "height": 220,
+      "color": "6"
+    }
+  ],
+  "edges": [
+    {
+      "id": "0000000000000014",
+      "fromNode": "0000000000000001",
+      "toNode": "0000000000000002",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "立项"
+    },
+    {
+      "id": "0000000000000015",
+      "fromNode": "0000000000000002",
+      "toNode": "0000000000000003",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "拆解"
+    },
+    {
+      "id": "0000000000000016",
+      "fromNode": "0000000000000003",
+      "toNode": "0000000000000004",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "复盘"
+    },
+    {
+      "id": "0000000000000017",
+      "fromNode": "0000000000000004",
+      "toNode": "0000000000000008",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "归档"
+    },
+    {
+      "id": "0000000000000018",
+      "fromNode": "0000000000000002",
+      "toNode": "0000000000000005",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "label": "研究"
+    },
+    {
+      "id": "0000000000000019",
+      "fromNode": "0000000000000005",
+      "toNode": "0000000000000006",
+      "fromSide": "right",
+      "toSide": "left",
+      "label": "练习"
+    },
+    {
+      "id": "000000000000001a",
+      "fromNode": "0000000000000006",
+      "toNode": "0000000000000003",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "label": "安排"
+    },
+    {
+      "id": "000000000000001b",
+      "fromNode": "0000000000000007",
+      "toNode": "0000000000000003",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "label": "跟进"
+    },
+    {
+      "id": "000000000000001c",
+      "fromNode": "0000000000000009",
+      "toNode": "0000000000000004",
+      "fromSide": "top",
+      "toSide": "bottom",
+      "label": "回看"
+    }
+  ]
+}

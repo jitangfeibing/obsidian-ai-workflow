@@ -129,3 +129,20 @@ views:
         direction: ASC
       - property: interview_time
         direction: ASC
+
+  - type: table
+    name: 活跃面试
+    filters:
+      and:
+      - '!formula.已结束'
+      - note.interview_date
+    order:
+    - file.name
+    - company
+    - role
+    - status
+    - interview_date
+    - next_action
+    sort:
+    - property: interview_date
+      direction: ASC

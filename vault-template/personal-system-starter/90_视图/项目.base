@@ -80,3 +80,35 @@ views:
   - status
   - created
   - archived
+
+- type: table
+  name: 项目总看板
+  filters:
+    and:
+    - note.type == "project"
+  order:
+  - file.name
+  - parent
+  - phase
+  - status
+  - next_action
+  - blocker
+  - updated
+
+- type: table
+  name: 停滞预警
+  filters:
+    and:
+    - note.type == "project"
+    - '!["已完成", "完成", "取消", "已取消"].contains(note.status)'
+    - note.blocker || note.status == "阻塞" || (note.end && date(note.end.toString()).date()
+      < today())
+  order:
+  - file.name
+  - status
+  - blocker
+  - next_action
+  - end
+  sort:
+  - property: end
+    direction: ASC

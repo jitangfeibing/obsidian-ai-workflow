@@ -30,13 +30,25 @@ function Assert-Separate([string]$Vault, [string]$Backup) {
     if ((Test-Within $Backup $Vault) -or (Test-Within $Vault $Backup)) { throw '备份目录与库目录必须分开，不能互相包含。请选择库外的独立文件夹。' }
     Assert-PlainPath $Vault; Assert-PlainPath $Backup
 }
+function Replace-ManagedFile([string]$Temp, [string]$Path, [string]$Prior) {
+    try { [IO.File]::Replace($Temp, $Path, $Prior) }
+    catch [UnauthorizedAccessException] {
+        # Restricted Windows tokens may be unable to merge identical file ACLs.
+        # Refuse any change in access rules or ownership, even on retry.
+        if ($env:OS -ne 'Windows_NT' -or [IO.File]::Exists($Prior)) { throw }
+        $old = Get-Acl -LiteralPath $Path -ErrorAction Stop
+        $new = Get-Acl -LiteralPath $Temp -ErrorAction Stop
+        if (!$old.Sddl -or $old.Sddl -ne $new.Sddl) { throw }
+        [IO.File]::Replace($Temp, $Path, $Prior, $true)
+    }
+}
 function Write-JsonAtomic([string]$Path, $Value) {
     $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($Path))
     $temp = $Path + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
     $previous = $Path + '.' + [guid]::NewGuid().ToString('N') + '.previous'
     try {
         [IO.File]::WriteAllText($temp, (ConvertTo-Json -InputObject $Value -Depth 16), (New-Object Text.UTF8Encoding($false)))
-        if ([IO.File]::Exists($Path)) { [IO.File]::Replace($temp, $Path, $previous) }
+        if ([IO.File]::Exists($Path)) { Replace-ManagedFile $temp $Path $previous }
         else { [IO.File]::Move($temp, $Path) }
     } finally { if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) }; if ([IO.File]::Exists($previous)) { [IO.File]::Delete($previous) } }
 }

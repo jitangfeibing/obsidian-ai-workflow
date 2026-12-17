@@ -1,7 +1,7 @@
 "use strict";
-const assert=require('node:assert/strict'),fs=require('node:fs'),{spawnSync}=require('node:child_process');
+const assert=require('node:assert/strict'),fs=require('node:fs');
 const Core=require('./src/core'),P=require('./src/project-core')(Core),root='personal-system-starter';
-const codec={parseYaml:text=>{const r=spawnSync('python',['-c','import sys,yaml,json;print(json.dumps(yaml.safe_load(sys.stdin.read()),ensure_ascii=False,default=str))'],{input:text,encoding:'utf8'});if(r.status)throw Error(r.stderr);return JSON.parse(r.stdout)},stringifyYaml:value=>{const r=spawnSync('python',['-c','import sys,yaml,json;print(yaml.safe_dump(json.loads(sys.stdin.read()),allow_unicode=True,sort_keys=False),end="")'],{input:JSON.stringify(value),encoding:'utf8'});if(r.status)throw Error(r.stderr);return r.stdout}};
+const codec = require("../../tests/yaml-codec");
 const body='\n# 原始正文\n\n原话 [[保留链接]]\n\n```python\n## 子文档\nprint("原代码")\n```\n';
 class File{constructor(path,fm){this.path=path;this.extension='md';this.basename=path.split('/').pop().replace(/\.md$/,'');this.stat={mtime:1};this.content='---\n'+codec.stringifyYaml(fm)+'---\n'+body}}
 class Vault{constructor(){this.files=new Map();this.writes=0;this.hook=null}getAbstractFileByPath(p){return this.files.get(p)||null}getMarkdownFiles(){return [...this.files.values()].filter(f=>f instanceof File)}async read(f){return f.content}async process(f,fn){if(this.hook){const h=this.hook;this.hook=null;h(f)}const next=fn(f.content);if(next!==f.content){f.content=next;this.writes++}return next}async createFolder(path){this.files.set(path,{path,children:[]})}async create(path,content){if(this.files.has(path))throw Error('exists');const f=new File(path,{});f.content=content;this.files.set(path,f);return f}async rename(file,path){if(this.files.has(path))throw Error('exists');this.files.delete(file.path);file.path=path;file.basename=path.split('/').pop().replace(/\.md$/,'');this.files.set(path,file)}}

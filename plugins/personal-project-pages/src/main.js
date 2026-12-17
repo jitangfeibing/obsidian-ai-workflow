@@ -9,6 +9,9 @@ const buildProjectViews = require("./project-views");
 const buildStudyCore = require("./study-core");
 const StudyCore = buildStudyCore(Core);
 const buildStudyViews = require("./study-views");
+const buildLearningCore = require("./learning-core");
+const FlowCore = buildLearningCore(Core);
+const buildLearningViews = require("./learning-views");
 class CreatePageModal extends Modal {
   constructor(plugin, kind, parent, locked) {
     super(plugin.app); this.plugin = plugin; this.kind = kind;
@@ -55,7 +58,8 @@ class CreatePageModal extends Modal {
 }
 const HomePanel = buildHomePanel({MarkdownRenderChild, TFile, Notice, setIcon, Core, HomeCore, CreatePageModal});
 const ProjectViews = buildProjectViews({Modal, Setting, Notice, MarkdownRenderChild, TFile, setIcon, Core, ProjectCore, parseYaml, stringifyYaml, CreatePageModal});
-const StudyViews = buildStudyViews({Modal, Notice, MarkdownRenderChild, TFile, Core, StudyCore, parseYaml, stringifyYaml});
+const StudyViews = buildStudyViews({Modal, Notice, MarkdownRenderChild, TFile, Core, StudyCore, FlowCore, parseYaml, stringifyYaml});
+const LearningViews = buildLearningViews({Modal, Notice, MarkdownRenderChild, Core, FlowCore, parseYaml, stringifyYaml});
 class CapturePanel extends MarkdownRenderChild {
   constructor(plugin, el) { super(el); this.plugin=plugin; }
   onload() {
@@ -201,6 +205,14 @@ module.exports = class ProjectPageHelper extends Plugin {
       try { this.settings.root = Core.validateRoot(data.root); } catch {}
     }
     this.addSettingTab(new SettingsTab(this.app, this));
+    this.addCommand({id:"prepare-daily-practice",name:"检查今日刷题积压并准备练习",callback:()=>{
+      void this.prepareDailyPractice().then(r=>{if(r.bank)void this.app.workspace.openLinkText(r.file.path,"",false);new Notice(r.bank?"当前使用题库计划，请直接安排题目日期与时间。":r.existing?"沿用当天练习计划。":r.file?"今日暂停新增，已安排旧题练习。":"积压少于 4 道，可按题单安排两道新题。");}).catch(e=>new Notice(e.message||String(e)));
+    }});
+    this.addCommand({id:"record-learning-session",name:"记录本次学习",callback:()=>{
+      const file=this.app.workspace.getActiveFile(),fm=file?(this.app.metadataCache.getFileCache(file)?.frontmatter||{}):{};
+      if(FlowCore.scoped(file,fm,this.settings.root,"exercise")||FlowCore.scoped(file,fm,this.settings.root,"learning")||(FlowCore.scoped(file,fm,this.settings.root,"knowledge")&&fm.note_kind==="interview_question"))void this.openLearningRecord(file);
+      else new LearningViews.PickModal(this).open();
+    }});
     this.addCommand({id: "new-learning-chapter", name: "新建学习章节", callback: () => new StudyViews.CreateStudyModal(this, "learning").open()});
     this.addCommand({id: "new-knowledge-note", name: "新建知识笔记", callback: () => new StudyViews.CreateStudyModal(this, "knowledge").open()});
     this.addCommand({ id: "new-project", name: "新建项目", callback: () => new CreatePageModal(this, "project", null, false).open() });
@@ -230,6 +242,10 @@ module.exports = class ProjectPageHelper extends Plugin {
     this.registerMarkdownCodeBlockProcessor("personal-study", (source, el, ctx) => {
       const mode = ["center", "knowledge"].includes(source.trim()) ? source.trim() : "note";
       ctx.addChild(new StudyViews.StudyPanel(this, el, ctx.sourcePath, mode));
+    });
+    this.registerMarkdownCodeBlockProcessor("personal-exercise", (source,el,ctx)=>{
+      const mode=["center","daily"].includes(source.trim())?source.trim():"note";
+      ctx.addChild(new LearningViews.ExercisePanel(this,el,ctx.sourcePath,mode));
     });
     this.registerEvent(this.app.metadataCache.on("changed", (file, _text, cache) => {
       if (Core.classificationKind(cache?.frontmatter || this.app.metadataCache.getFileCache(file)?.frontmatter || {})) this.queueCapture(file);
@@ -322,6 +338,56 @@ module.exports = class ProjectPageHelper extends Plugin {
   }
   studyRecords(today) {
     return StudyCore.collect(this.app.vault.getMarkdownFiles(), file => this.app.metadataCache.getFileCache(file)?.frontmatter, this.settings.root, today);
+  }
+  exerciseRecords() {
+    return FlowCore.collect(this.app.vault.getMarkdownFiles(),file=>this.app.metadataCache.getFileCache(file)?.frontmatter,this.settings.root);
+  }
+  exerciseBankMode() {
+    const file=this.app.vault.getAbstractFileByPath(this.settings.root+"/06_刷题/刷题中心.md");
+    return Boolean(file&&this.app.metadataCache.getFileCache(file)?.frontmatter?.practice_mode==="题库计划");
+  }
+  updateExerciseSchedule(file,change,expectedSource) {
+    const operation=this.recordChain.catch(()=>{}).then(()=>FlowCore.updateSchedule({root:this.settings.root,file,change,expectedSource},this.learningIO()));
+    this.recordChain=operation;return operation;
+  }
+  prepareDailyPractice() {
+    const operation=this.recordChain.catch(()=>{}).then(()=>FlowCore.preparePlan({root:this.settings.root},this.learningIO()));
+    this.recordChain=operation;return operation;
+  }
+  async openLearningRecord(file) {
+    try {
+      if(!file)throw new Error("请先选择一篇实际题目或章节。");
+      const source=await this.app.vault.read(file),fm=Core.splitNote(source,{parseYaml,stringifyYaml}).fm;
+      if(!FlowCore.scoped(file,fm,this.settings.root,"exercise")&&!FlowCore.scoped(file,fm,this.settings.root,"learning")&&!(FlowCore.scoped(file,fm,this.settings.root,"knowledge")&&fm.note_kind==="interview_question"))throw new Error("请选择实际算法题、章节或面试题。");
+      new LearningViews.SessionModal(this,file,source).open();
+    }catch(e){new Notice(e.message||String(e));}
+  }
+  learningIO() {
+    return {vault:this.app.vault,codec:{parseYaml,stringifyYaml},resolve:(target,from)=>this.app.metadataCache.getFirstLinkpathDest(target,from)};
+  }
+  recordLearning(file,change,expectedSource) {
+    const operation=this.recordChain.catch(()=>{}).then(()=>{
+      const fm=Core.splitNote(expectedSource,{parseYaml,stringifyYaml}).fm;
+      return (fm.type==="exercise"?FlowCore.recordExercise:fm.note_kind==="interview_question"?FlowCore.recordInterview:FlowCore.recordChapter)({root:this.settings.root,file,change,expectedSource},this.learningIO());
+    });this.recordChain=operation;return operation;
+  }
+  syncExercise(file) {
+    const operation=this.recordChain.catch(()=>{}).then(()=>FlowCore.sync({root:this.settings.root,file},this.learningIO()));
+    this.recordChain=operation;return operation;
+  }
+  linkNextChapter(file,nextFile) {
+    const operation=this.recordChain.catch(()=>{}).then(async()=>{
+      const nextSource=await this.app.vault.read(nextFile),nextFm=Core.splitNote(nextSource,{parseYaml,stringifyYaml}).fm;
+      return this.app.vault.process(file,current=>{
+      const doc=Core.splitNote(current,{parseYaml,stringifyYaml}),fm={...doc.fm};
+      if(!FlowCore.scoped(file,fm,this.settings.root,"learning")||fm.chapter_passed!==true||fm.archived===true)throw new Error("请先完成本章验收，再关联下一章。");
+      if(!FlowCore.scoped(nextFile,nextFm,this.settings.root,"learning")||nextFm.archived===true||nextFm.topic!==fm.topic||nextFile===file)throw new Error("下一章必须是本主题下的实际学习章节。");
+      const p=FlowCore.chapterPlan(fm),resolved=Core.parentTargets(p.next).map(t=>this.app.metadataCache.getFirstLinkpathDest(t,file.path)).filter(Boolean);
+      if(resolved.length&&resolved[0]!==nextFile)throw new Error("下一章关联已变化，新建笔记已保留，请核对后手动关联。");
+      fm.chapter_plan={...(fm.chapter_plan||{}),next:Core.parentLink(nextFile.path),next_title:nextFile.basename};
+      return "---\n"+stringifyYaml(fm).trimEnd()+"\n---\n"+doc.body;
+      });
+    });this.recordChain=operation;return operation;
   }
   createStudy(options) {
     const operation = this.recordChain.catch(() => {}).then(() => StudyCore.create({...options, root: this.settings.root}, {vault: this.app.vault, codec: {parseYaml, stringifyYaml}}));

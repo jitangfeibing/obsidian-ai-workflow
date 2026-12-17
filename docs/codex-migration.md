@@ -33,7 +33,7 @@
 .\setup\Install-System.ps1 -VaultPath "E:\Notes\MyVault"
 ```
 
-安装器校验 release.json 中的全部文件哈希，复制空白页面、11 类模板、Bases 和两个自定义插件，合并插件启用列表。打开目标文件夹为 Obsidian 库，在实际界面信任并启用第三方插件。阅读模式下打开 `personal-system-starter/00_首页.md`。
+安装器校验 release.json 中的全部文件哈希，复制空白页面、12 类模板、Bases 和两个自定义插件，合并插件启用列表。打开目标文件夹为 Obsidian 库，在实际界面信任并启用第三方插件。阅读模式下打开 `personal-system-starter/00_首页.md`。
 
 ### 已有库与升级
 
@@ -68,7 +68,7 @@
 # 直连；实际 ClientExe 路径由你提供，Profile 需已初始化
 .\windows\Install.ps1 -ClientExe "E:\Tools\tunnel-client.exe" -Profile obsidian -McpUrl "http://127.0.0.1:27123/mcp/" -ProxyUrl ""
 # 使用自己的代理时显式填写地址；端口只是例子
-.\windows\Install.ps1 -ClientExe "E:\Tools\tunnel-client.exe" -ProxyUrl "http://127.0.0.1:7897"
+.\windows\Install.ps1 -ClientExe "E:\Tools\tunnel-client.exe" -ProxyUrl "http://127.0.0.1:9080"
 ```
 
 程序提示时在本机复制两种密钥并按回车，不把密钥放到聊天或命令参数。普通用户运行；密钥由 Windows 当前用户加密保存。原有安装再次运行会沿用未显式指定的配置。可用 `-HealthListenAddr "127.0.0.1:8081"` 避开本机端口冲突。
@@ -98,3 +98,7 @@
 | 可选剪藏 | 导入模板，使用自己的库名，保存与分类成功 |
 
 默认 starter 没有作者的课程、项目、求职记录、截止日或已完成任务。验收样例应标为示例或使用本人真实内容，不能制造学习/求职成果。
+
+## 1.2.0 升级核对
+
+保留更高版本的插件和已有进度。刷题中心的 practice_mode 设为「题库计划」时按题安排，不创建每日清单。旧中心有自定义内容时先比较差异，确认后再合并。提醒开关只存字段，不会自动配置微信服务。ME.md 只在本地填写，不将示例库或真实偏好导入发布清单。

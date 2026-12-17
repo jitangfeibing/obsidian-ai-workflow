@@ -8,7 +8,7 @@
 
 ## 1. 准备环境和项目文件
 
-当前实测组合为 Windows AMD64、Obsidian 1.14.4、Local REST API with MCP 5.4.0、tunnel-client v0.0.16 和 Clash Verge。新版脚本可配置客户端路径、profile、MCP URL、代理和本地健康端口；详见 [迁移流程](codex-migration.md)。
+历史兼容性基线为 Windows AMD64、Obsidian 1.14.4、Local REST API with MCP 5.4.0、tunnel-client v0.0.16。新版脚本可配置客户端路径、profile、MCP URL、代理和本地健康端口；详见 [迁移流程](codex-migration.md)。
 
 先安装 Obsidian 和 Git，获取本仓库：
 

@@ -2,17 +2,8 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const { spawnSync } = require("node:child_process");
 const Core = require("./src/core");
-const py = (code, input) => {
-  const r = spawnSync("python", ["-c",code], {input,encoding:"utf8"});
-  if(r.status!==0) throw new Error(r.stderr);
-  return r.stdout;
-};
-const codec = {
-  parseYaml: text => JSON.parse(py("import sys,yaml,json;print(json.dumps(yaml.safe_load(sys.stdin.read()),ensure_ascii=False,default=str))",text)),
-  stringifyYaml: value => py("import sys,yaml,json;print(yaml.safe_dump(json.loads(sys.stdin.read()),allow_unicode=True,sort_keys=False),end='')",JSON.stringify(value))
-};
+const codec = require("../../tests/yaml-codec");
 class File {
   constructor(path,content="") { this.path=path; this.extension="md"; this.basename=path.split("/").pop().replace(/\.md$/,""); this.parent={path:path.split("/").slice(0,-1).join("/")}; this.content=content; this.stat={ctime:Date.parse("2026-10-12T12:00:00+08:00")}; }
 }
@@ -87,7 +78,8 @@ async function run() {
   const archived=new File(root+"/03_目标与项目/项目文档/已归档.md");vault.files.set(archived.path,archived);childFm.set(archived.path,{type:"project_doc",parent:header(doc.content).parent,archived:true});
   plugin.app={vault,fileManager:{renameFile:(file,path)=>vault.rename(file,path)},metadataCache:{on:(name,fn)=>{captured.events[name]=fn;return {};},getFileCache:file=>({frontmatter:file.content.startsWith("---")?header(file.content):childFm.get(file.path)||{}}),getFirstLinkpathDest:path=>vault.getAbstractFileByPath(path+".md")},workspace:{getActiveFile:()=>parent,onLayoutReady:fn=>{captured.ready=fn;}}};
   await plugin.onload();
-  assert.equal(captured.commands.length,8);assert.equal(captured.blocks[0].name,"personal-project");assert.equal(captured.blocks[1].name,"personal-capture");
+  assert.equal(captured.commands.length,10);assert.equal(captured.blocks[0].name,"personal-project");assert.equal(captured.blocks[1].name,"personal-capture");
+  assert(captured.commands.some(c=>c.id==="record-learning-session"));assert(captured.commands.some(c=>c.id==="prepare-daily-practice"));assert(captured.blocks.some(b=>b.name==="personal-exercise"));
   assert(captured.commands.some(c=>c.id==="new-learning-chapter"));assert(captured.blocks.some(b=>b.name==="personal-study"));
   assert(plugin.children(parent).some(x=>x.file.path===doc.path));
   assert(plugin.children(parent).some(x=>x.file.path===child.path));

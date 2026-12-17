@@ -43,16 +43,29 @@ properties:
     displayName: 迁移状态
   note.archived:
     displayName: 归档
+  note.启用提醒:
+    displayName: 启用提醒
+  note.提醒时间:
+    displayName: 提醒时间
+  note.重复规则:
+    displayName: 重复规则
+  note.practice_order:
+    displayName: 题单顺序
+  note.problem_url:
+    displayName: 去力扣做题
 views:
 - type: table
   name: 题目
   order:
   - file.name
-  - topic
+  - practice_order
+  - problem_url
+  - 提醒时间
+  - 启用提醒
+  - 重复规则
   - status
   - mastery
   - next_review
-  - archived
 - type: table
   name: 到期复习
   filters:
@@ -63,3 +76,63 @@ views:
   - next_review
   - mastery
   - archived
+
+- type: table
+  name: 今日新题
+  filters:
+    and:
+    - note.assigned_date && date(note.assigned_date.toString()).date() == today()
+    - '!note.first_studied'
+  order:
+  - file.name
+  - topic
+  - difficulty
+  - problem_url
+  - status
+
+- type: table
+  name: 刷题日程
+  filters:
+    and:
+    - note.提醒时间
+    - '!["取消", "已取消"].contains(note.status)'
+  order:
+  - file.name
+  - 提醒时间
+  - 启用提醒
+  - status
+  - next_review
+  sort:
+  - property: 提醒时间
+    direction: ASC
+
+- type: table
+  name: 未完成学习
+  filters:
+    and:
+    - '!["已完成", "完成", "已取消", "取消"].contains(note.status)'
+  order:
+  - file.name
+  - assigned_date
+  - topic
+  - status
+  - mastery
+  sort:
+  - property: assigned_date
+    direction: ASC
+
+- type: table
+  name: 待刷题库
+  filters:
+    and:
+    - '!note.first_studied'
+    - note.status == "未开始"
+  order:
+  - file.name
+  - practice_order
+  - topic
+  - difficulty
+  - problem_url
+  sort:
+  - property: practice_order
+    direction: ASC

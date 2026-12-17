@@ -268,5 +268,8 @@
 .ps-workspace .pw-tabs .pw-button.is-active{background:var(--pw-card);border-color:var(--pw-line);color:var(--pw-accent);box-shadow:0 1px 3px #0001}
 .ps-modal .pw-button{border:1px solid var(--background-modifier-border);border-radius:7px;padding:7px 12px}
 .ps-modal .pw-primary{background:var(--interactive-accent);color:var(--text-on-accent)}
+.ps-modal .lf-check{display:flex;align-items:flex-start;gap:10px;margin:12px 0;line-height:1.6}
+.ps-modal .lf-check input{flex:none;margin-top:5px}
+.ps-workspace .pw-card .pw-actions{flex-wrap:wrap;gap:8px}
 @media(max-width:600px){.ps-workspace .pw-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ps-workspace .ps-grid{grid-template-columns:1fr}.ps-workspace .ps-toolbar input{min-width:0;width:100%}.ps-modal{width:95vw;max-height:90vh}}
 @media(max-width:600px){.ps-workspace .pw-stats{row-gap:14px}.ps-workspace .pw-stat:nth-child(odd){border-left:0;padding-left:0}}

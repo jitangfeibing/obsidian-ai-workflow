@@ -1,0 +1,32 @@
+filters:
+  and:
+  - file.ext == "md"
+  - file.inFolder("personal-system-starter")
+  - '!file.inFolder("personal-system-starter/91_模板")'
+  - '!file.inFolder("personal-system-starter/99_迁移记录")'
+  - '["task", "exercise"].contains(note.type)'
+  - note.archived != true
+  - note.is_example != true
+  - note["启用提醒"] == true
+  - note["提醒时间"]
+  - '!["取消", "已取消", "cancelled", "canceled"].contains(note.status) && (note.type == "exercise" || !["完成", "已完成", "done", "completed"].contains(note.status))'
+properties:
+  file.name:
+    displayName: 任务或练习
+  note.提醒时间:
+    displayName: 提醒时间（北京时间）
+  note.重复规则:
+    displayName: 重复规则
+  note.status:
+    displayName: 状态
+views:
+- type: table
+  name: 提醒队列
+  order:
+  - file.name
+  - 提醒时间
+  - 重复规则
+  - status
+  sort:
+  - property: 提醒时间
+    direction: ASC

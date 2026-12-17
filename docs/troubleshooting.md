@@ -7,7 +7,7 @@
 | 根地址 `authenticated: false` | 当前请求没有正确认证 | 携带插件 Bearer Key 验证；无认证访问根地址不能判断密钥是否正确 |
 | `protected resource metadata missing resource` | 静态 Key 服务被 OAuth 探测，或探测未携带所需认证头 | 核对应用认证选项、运行时请求头；结合实际连接判断 |
 | 客户端 `started`，但 ChatGPT 找不到 MCP | 进程启动与控制连接分开检查 | 查看 `/health/control-plane`、代理和实际 MCP 调用 |
-| `poll transport failed (network_error)` | 客户端到 OpenAI 的网络路径异常 | 当前环境通过显式 Clash 7897 控制面代理解决 |
+| `poll transport failed (network_error)` | 客户端到 OpenAI 的网络路径异常 | 核对直连可用性，需要代理时显式配置本机控制面代理 |
 | `Tunnel-client has not been seen for 300 seconds` | OpenAI 没有看到在线客户端 | 检查后台状态、网络、Runtime Key 和 Tunnel ID |
 | 普通账户安装时报 `SeSecurityPrivilege` | 旧权限代码触及高权限安全描述符操作 | 当前源码只读取并修改 DACL Access 部分；已安装并正常使用的版本可继续运行 |
 | `codex_plugin SKIP` | 本机可选 Codex 插件没有安装 | 当前 ChatGPT 接入不以这个可选插件为前提 |

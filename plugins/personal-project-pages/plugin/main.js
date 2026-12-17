@@ -910,7 +910,15 @@ module.exports = function studyCore(Core) {
     const fm = {...parsed.fm, type: kind, archived: false, created: date, topic: topic || null};
     fm.status = fm.status || (kind === "learning" ? "学习中" : "草稿");
     fm.last_review = null; fm.next_review = null;
-    if (kind === "learning") fm.mastery = "未验收";
+    if (kind === "learning") {
+      fm.mastery = "未验收";fm.chapter_passed=false;fm.chapter_passed_at=null;
+      for(const key of ["first_studied","last_practiced","last_study_date"])fm[key]=null;
+      if(options.plan){
+        for(const key of ["goals","checks"])if(!Array.isArray(options.plan[key])||options.plan[key].some(x=>typeof x!=="string"||!x.trim()||x.length>3000))throw new Error("章节目标与验收标准应为文字列表。");
+        if(typeof options.plan.next_title!=="string"||options.plan.next_title.length>200)throw new Error("下一章标题格式无效。");
+        fm.chapter_plan={goals:options.plan.goals,checks:options.plan.checks,next_title:options.plan.next_title,next:null};
+      }
+    }
     if (url) fm.source_urls = [...new Set([...(Array.isArray(fm.source_urls) ? fm.source_urls : []), url])];
     const body = parsed.body.includes("```personal-study") ? parsed.body : "\n```personal-study\nnote\n```\n\n" + parsed.body.replace(/^\n+/, "");
     const content = "---\n" + io.codec.stringifyYaml(fm).trimEnd() + "\n---\n" + body;
@@ -971,7 +979,7 @@ const StudyCore = buildStudyCore(Core);
 const buildStudyViews = (() => {
 const module = {exports:{}};
 "use strict";
-module.exports = function studyViews({Modal, Notice, MarkdownRenderChild, TFile, Core, StudyCore, parseYaml, stringifyYaml}) {
+module.exports = function studyViews({Modal, Notice, MarkdownRenderChild, TFile, Core, StudyCore, FlowCore, parseYaml, stringifyYaml}) {
   const codec = {parseYaml, stringifyYaml};
   function button(el, text, action, primary = false) {
     const b = el.createEl("button", {text, cls: "pw-button" + (primary ? " pw-primary" : "")});
@@ -991,12 +999,17 @@ module.exports = function studyViews({Modal, Notice, MarkdownRenderChild, TFile,
     void plugin.app.workspace.openLinkText(path, "", Boolean(event?.ctrlKey || event?.metaKey));
   }
   class CreateStudyModal extends Modal {
-    constructor(plugin, kind = "learning") { super(plugin.app); this.plugin = plugin; this.kind = kind; }
+    constructor(plugin, kind = "learning", preset = {}) { super(plugin.app); this.plugin = plugin; this.kind = kind; this.preset=preset; }
     onOpen() {
       this.containerEl.addClass("ps-modal"); this.containerEl.addClass("pw-modal"); this.contentEl.createEl("h2", {text: this.kind === "learning" ? "新建学习章节" : "新建知识笔记"});
-      this.title = field(this.contentEl, "标题", "input", "", this.kind === "learning" ? "例如：第二章 Agent 工具调用" : "例如：MCP 与工具调用的关系");
-      this.topic = field(this.contentEl, this.kind === "learning" ? "学习主题" : "主题（可选）", "input", "", "例如：Agent 或 FastAPI");
+      this.title = field(this.contentEl, "标题", "input", this.preset.title||"", this.kind === "learning" ? "例如：第二章 Agent 工具调用" : "例如：MCP 与工具调用的关系");
+      this.topic = field(this.contentEl, this.kind === "learning" ? "学习主题" : "主题（可选）", "input", this.preset.topic||"", "例如：Agent 或 FastAPI");
       this.source = field(this.contentEl, "资料链接（可选）", "input", "", "https://…");
+      if(this.kind==="learning"){
+        this.goals=field(this.contentEl,"本章学习目标（每行一项）","textarea");
+        this.checks=field(this.contentEl,"验收标准（每行一个可实际验证的要求）","textarea");
+        this.nextTitle=field(this.contentEl,"下一章方向（课程结束可留空）","input");
+      }
       this.contentEl.createEl("p", {cls: "pw-muted", text: this.kind === "learning" ? "保存到学习目录下的主题文件夹，沿用章节学习模板。章号由你填写，创建后从未验收开始。" : "保存到学习目录下的「资料」，沿用当前知识模板。"});
       this.error = this.contentEl.createDiv({cls: "pph-error", attr: {"aria-live": "polite"}});
       const actions = this.contentEl.createDiv({cls: "pw-actions"});
@@ -1006,10 +1019,20 @@ module.exports = function studyViews({Modal, Notice, MarkdownRenderChild, TFile,
     async submit() {
       if (this.busy) return; this.busy = true; this.save.disabled = true; this.error.setText("");
       let file;
-      try { file = await this.plugin.createStudy({kind: this.kind, title: this.title.value, topic: this.topic.value, source: this.source.value}); }
+      try {
+        let plan;
+        if(this.kind==="learning"){
+          plan={goals:this.goals.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),checks:this.checks.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),next_title:this.nextTitle.value.trim()};
+          if(!plan.goals.length||!plan.checks.length)throw new Error("请至少填写一个学习目标和一个可验证的验收标准。");
+        }
+        file = await this.plugin.createStudy({kind: this.kind, title: this.title.value, topic: this.topic.value, source: this.source.value,plan});
+      }
       catch (error) { this.error.setText(error.message || String(error)); }
       finally { this.busy = false; this.save.disabled = false; }
-      if (file) { this.close(); open(this.plugin, file); new Notice("已创建：" + file.basename); }
+      if (file) {
+        if(this.preset.previous)try{await this.plugin.linkNextChapter(this.preset.previous,file);}catch(e){new Notice(e.message||String(e));}
+        this.close(); open(this.plugin, file); new Notice("已创建：" + file.basename);
+      }
     }
     onClose() { this.contentEl.empty(); }
   }
@@ -1112,7 +1135,7 @@ module.exports = function studyViews({Modal, Notice, MarkdownRenderChild, TFile,
         card.createEl("p", {text: "复习：" + (r.reviewGroup === "invalid" ? "日期异常，请核对属性" : StudyCore.day(r.fm.next_review) || "尚未安排") + " · 上次：" + (StudyCore.day(r.fm.last_review) || "未记录"), cls: "ps-review-date"});
         if (r.sources.length) { const a = card.createEl("a", {text: "查看来源 ↗", attr: {href: r.sources[0], target:"_blank", rel:"noopener noreferrer"}, cls: "ps-source"}); a.setAttr("aria-label", "查看来源：" + r.file.basename); }
         const actions = card.createDiv({cls: "pw-actions"});
-        if (r.fm.archived !== true) { button(actions, "安排复习", () => {void edit(this.plugin,r.file,"schedule");}); button(actions, "记录复习", () => {void edit(this.plugin,r.file,"review");}); }
+        if (r.fm.archived !== true) { if(r.fm.type==="learning"||r.fm.note_kind==="interview_question")button(actions,"记录本次学习",()=>{void this.plugin.openLearningRecord(r.file);},true);button(actions, "安排复习", () => {void edit(this.plugin,r.file,"schedule");}); button(actions, "记录复习", () => {void edit(this.plugin,r.file,"review");}); }
         button(actions, r.fm.archived === true ? "恢复" : "归档", () => {void edit(this.plugin,r.file,"archive");});
       }
       if (items.length > this.limit) button(this.body, "再显示 40 条", () => {this.limit += 40;this.renderItems();});
@@ -1124,8 +1147,22 @@ module.exports = function studyViews({Modal, Notice, MarkdownRenderChild, TFile,
       if (!StudyCore.inScope(file, fm, this.plugin.settings.root)) { this.heading.setText("学习笔记入口"); this.sub.setText("此入口在实际章节、知识与资料笔记中显示。"); return; }
       this.heading.setText(file.basename); this.sub.setText(String(fm.topic || "未填主题") + " · 掌握程度：" + String(fm.mastery || "未记录") + (fm.archived === true ? " · 已归档" : ""));
       button(this.actions, "学习中心", () => open(this.plugin, this.plugin.settings.root + "/04_学习/学习中心.md"));
-      if (fm.archived !== true) { button(this.actions, "安排复习", () => {void edit(this.plugin,file,"schedule");}); button(this.actions,"记录复习",()=>{void edit(this.plugin,file,"review");},true); }
+      if (fm.archived !== true) { if(fm.type==="learning"||fm.note_kind==="interview_question")button(this.actions,"记录本次学习",()=>{void this.plugin.openLearningRecord(file);},true);button(this.actions, "安排复习", () => {void edit(this.plugin,file,"schedule");}); button(this.actions,"记录复习",()=>{void edit(this.plugin,file,"review");}); }
       button(this.actions, fm.archived === true ? "恢复" : "归档",()=>{void edit(this.plugin,file,"archive");});
+      if(fm.type==="learning"&&FlowCore){
+        const plan=FlowCore.chapterPlan(fm);
+        for(const [label,items] of [["本章目标",plan.goals],["验收标准",plan.checks]]){
+          this.body.createEl("h3",{text:label});const list=this.body.createEl("ul");
+          if(!items.length)list.createEl("li",{text:"待补齐本章具体要求。"});
+          for(const text of items)list.createEl("li",{text});
+        }
+        this.body.createEl("p",{text:"下一章："+(plan.nextTitle||"本章验收后规划")+" · "+(fm.chapter_passed===true?"本章已验收通过":"先完成本章验收"),cls:"pw-muted"});
+        if(fm.chapter_passed===true&&fm.archived!==true){
+          const next=Core.parentTargets(plan.next).map(t=>this.plugin.app.metadataCache.getFirstLinkpathDest(t,file.path)).find(f=>f&&f.path.startsWith(this.plugin.settings.root+"/04_学习/")&&f!==file);
+          if(next)button(this.body,"进入下一章 →",()=>open(this.plugin,next),true);
+          else if(plan.nextTitle)button(this.body,"新建下一章 →",()=>new CreateStudyModal(this.plugin,"learning",{title:plan.nextTitle,topic:fm.topic||"",previous:file}).open(),true);
+        }
+      }
       this.body.createEl("p", {text: "上次实际复习：" + (StudyCore.day(fm.last_review) || "未记录") + "　下次计划：" + (StudyCore.day(fm.next_review) || (fm.next_review ? "日期异常" : "未安排")), cls: "ps-review-date"});
       const nav = this.body.createDiv({cls:"pw-actions"});
       const hs = this.plugin.app.metadataCache.getFileCache(file)?.headings || [];
@@ -1134,6 +1171,408 @@ module.exports = function studyViews({Modal, Notice, MarkdownRenderChild, TFile,
     }
   }
   return {StudyPanel, CreateStudyModal, ReviewModal};
+};
+
+return module.exports;
+})();
+
+const buildLearningCore = (() => {
+const module = {exports:{}};
+"use strict";
+module.exports = function learningCore(Core) {
+  const HINTS = ["无提示", "轻提示", "步骤提示", "对照完整题解", "AI 完整示例"];
+  const MASTERY = ["未验收", "有提示完成", "独立解释", "能够应用"];
+  const STOPPED = new Set(["完成", "已完成", "取消", "已取消", "done", "completed", "cancelled", "canceled"]);
+  function day(value) {
+    if (value instanceof Date) value = value.toISOString().slice(0, 10);
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+    const d = new Date(value + "T00:00:00Z");
+    return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === value ? value : "";
+  }
+  function scoped(file, fm, root, type) {
+    return file?.extension === "md" && fm?.type === type && fm.is_example !== true &&
+      file.path.startsWith(root + (type === "exercise" ? "/06_刷题/题目/" : "/04_学习/")) &&
+      !Core.isTemplate(file.path) && !file.path.split("/").some(p => p.startsWith(".") || /^99_迁移/.test(p));
+  }
+  function collect(files, meta, root) {
+    return files.map(file => ({file, fm: meta(file) || {}})).filter(r => scoped(r.file, r.fm, root, "exercise") && r.fm.archived !== true);
+  }
+  function plan(records, today, threshold = 4) {
+    if (!day(today)) throw new Error("学习日期无效。");
+    const live = records.filter(r => r.fm.archived !== true && r.fm.is_example !== true);
+    const backlog = live.filter(r => day(r.fm.assigned_date) && day(r.fm.assigned_date) < today && !STOPPED.has(String(r.fm.status).toLowerCase()))
+      .sort((a,b) => day(a.fm.assigned_date).localeCompare(day(b.fm.assigned_date)) || a.file.path.localeCompare(b.file.path));
+    const reviews = live.filter(r => day(r.fm.next_review) && day(r.fm.next_review) <= today && !["取消","已取消"].includes(r.fm.status))
+      .sort((a,b) => day(a.fm.next_review).localeCompare(day(b.fm.next_review)) || a.file.path.localeCompare(b.file.path));
+    const catchup = backlog.length >= threshold;
+    const practice = catchup ? backlog.slice(0, 2) : live.filter(r => day(r.fm.assigned_date) === today);
+    return {mode: catchup ? "清理积压" : "每日新题", newTarget: catchup ? 0 : 2, backlogCount: backlog.length,
+      practice, reviews: reviews.filter(r => !practice.some(x => x.file.path === r.file.path)).slice(0,2)};
+  }
+  const pack = (fm, body, codec) => "---\n" + codec.stringifyYaml(fm).trimEnd() + "\n---\n" + body;
+  const dailyPath = (root, date) => root + "/06_刷题/每日/" + date + " 每日两题.md";
+  async function bankMode(root,io) {
+    const center=io.vault.getAbstractFileByPath(root+"/06_刷题/刷题中心.md");
+    return Boolean(center&&Core.splitNote(await io.vault.read(center),io.codec).fm.practice_mode==="题库计划");
+  }
+  function scheduleParts(fm) {
+    const raw=typeof fm.提醒时间==="string"?fm.提醒时间:"",m=raw.match(/^(\d{4}-\d{2}-\d{2})[ T]([0-2]\d:[0-5]\d)$/);
+    return m&&day(m[1])&&/^([01]\d|2[0-3]):[0-5]\d$/.test(m[2])?{date:m[1],time:m[2]}:{date:"",time:""};
+  }
+  function scheduleRows(records,today,tab="all") {
+    return records.filter(r=>r.fm.archived!==true&&r.fm.is_example!==true&&!new Set(["取消","已取消","cancelled","canceled"]).has(String(r.fm.status).toLowerCase()))
+      .filter(r=>tab==="today"?(scheduleParts(r.fm).date&&scheduleParts(r.fm).date<=today&&!STOPPED.has(String(r.fm.status).toLowerCase())):tab==="review"?day(r.fm.next_review)&&day(r.fm.next_review)<=today:true)
+      .sort((a,b)=>Number(a.fm.practice_order||99999)-Number(b.fm.practice_order||99999)||a.file.path.localeCompare(b.file.path,"zh-CN"));
+  }
+  async function updateSchedule(options,io) {
+    const {root,file,expectedSource,change}=options;assertCurrent(file,expectedSource,io);
+    if(typeof change.date!=="string"||(change.date&&!day(change.date))||(change.date&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(change.time))||typeof change.enabled!=="boolean")throw new Error("请填写有效的学习日期、24 小时时间及提醒开关。");
+    return io.vault.process(file,current=>{
+      if(current!==expectedSource)throw new Error("笔记已有新修改，请重新打开；本次输入仍保留。");
+      const doc=Core.splitNote(current,io.codec),fm={...doc.fm};
+      if(!scoped(file,fm,root,"exercise"))throw new Error("请选择题库内的实际算法题。");writable(fm);
+      fm.提醒时间=change.date?change.date+" "+change.time:null;fm.启用提醒=Boolean(change.date&&change.enabled);fm.重复规则="不重复";
+      return pack(fm,doc.body,io.codec);
+    });
+  }
+  function validate(change, today) {
+    if (!day(change.date) || change.date > today) throw new Error("实际学习日期应为今天或过去的有效日期。");
+    if (typeof change.next !== "string" || (change.next && (!day(change.next) || change.next < change.date))) throw new Error("下次复习应为本次学习当天或之后的日期，或留空。");
+    for (const key of ["question", "answer"]) if (typeof change[key] !== "string" || !change[key].trim() || change[key].length > 50000) throw new Error("请填写本次练习内容及实际回答、代码或结果（每项最多 50000 字）。");
+    if (!HINTS.includes(change.hint)) throw new Error("请选择本次提示程度。");
+    if (change.mastery && !MASTERY.includes(change.mastery)) throw new Error("请选择有效的掌握程度，或保持原值。");
+    if (change.mastery === "能够应用" && (!change.verified || change.hint !== "无提示")) throw new Error("能够应用需要本次无提示、实际验证的证据。");
+    if (typeof change.complete !== "boolean" || typeof change.verified !== "boolean") throw new Error("请明确本次结果与验证情况。");
+    if (typeof change.feedback !== "string" || change.feedback.length > 50000) throw new Error("反馈请控制在 50000 字以内。");
+  }
+  function history(body, change, id, label) {
+    return body.trimEnd() + "\n\n## " + label + " · " + change.date + "\n\n记录来源：用户填写。提示程度：" + change.hint + "。\n\n" +
+      "### 本次练习\n\n" + change.question + "\n\n### 实际回答、代码或结果\n\n" + change.answer + "\n\n" +
+      "实际运行或验证：" + (change.verified ? "用户确认已验证" : "尚未验证") + "。本次结果：" + (change.complete ? "用户确认完成" : "继续学习") + "。\n" +
+      (change.feedback.trim() ? "\n### 卡点与下一步\n\n" + change.feedback + "\n" : "") + "\n^study-" + id + "\n";
+  }
+  function assertCurrent(file, source, io) {
+    if (!file || io.vault.getAbstractFileByPath(file.path) !== file) throw new Error("笔记已移动或删除，请重新打开。");
+    if (typeof source !== "string") throw new Error("缺少笔记快照，请重新打开。");
+  }
+  function writable(fm) {
+    if (fm.archived === true || ["取消","已取消"].includes(fm.status)) throw new Error("请先恢复笔记，再记录学习。");
+    if (fm.active_session_id || fm.active_session_started_at) throw new Error("请先暂停或结束当前计时，再记录学习。");
+  }
+  function dates(fm, change, review) {
+    for (const key of ["first_studied", "last_practiced", "last_review"]) if (fm[key] && !day(fm[key])) throw new Error("原学习日期无效，请先核对 " + key + "。");
+    fm.first_studied = day(fm.first_studied) && day(fm.first_studied) < change.date ? day(fm.first_studied) : change.date;
+    fm.last_practiced = day(fm.last_practiced) > change.date ? day(fm.last_practiced) : change.date;
+    if (review) fm.last_review = day(fm.last_review) > change.date ? day(fm.last_review) : change.date;
+    // A backfilled old session must not replace a newer review plan.
+    if (!day(fm.last_study_date) || change.date >= day(fm.last_study_date)) {
+      fm.next_review = change.next || null;
+      fm.last_study_date = change.date;
+      if (change.mastery) fm.mastery = change.mastery;
+    }
+  }
+  function entries(body, sourcePath, root, resolve) {
+    const result = []; let fence = null;
+    const lines = body.split("\n");
+    lines.forEach((line, index) => {
+      const f = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+      if (f) { if (!fence) fence = f[1]; else if (f[1][0] === fence[0] && f[1].length >= fence.length) fence = null; return; }
+      if (fence || !/^\s*[-*] \[[ xX]\] /.test(line)) return;
+      const paths = [...line.matchAll(/\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]/g)]
+        .map(m => resolve(m[1], sourcePath)).filter(f => f && f.path.startsWith(root + "/06_刷题/题目/"));
+      const unique = [...new Set(paths.map(f => f.path))];
+      if (unique.length === 1) result.push({index, path: unique[0], checked: /^\s*[-*] \[[xX]\]/.test(line)});
+    });
+    return {lines, result};
+  }
+  async function folders(vault, path) {
+    let current = "";
+    for (const part of path.split("/").slice(0,-1)) {
+      current = current ? current + "/" + part : part;
+      const old = vault.getAbstractFileByPath(current);
+      if (old && !Array.isArray(old.children)) throw new Error("目录位置被文件占用。");
+      if (!old) { try { await vault.createFolder(current); } catch(e) { if (!Array.isArray(vault.getAbstractFileByPath(current)?.children)) throw e; } }
+    }
+  }
+  async function sync(options, io) {
+    const {file, root} = options;
+    const source = await io.vault.read(file), parsed = Core.splitNote(source, io.codec), pending = parsed.fm.study_sync_pending;
+    if (!pending) return {pending: false};
+    if (!scoped(file, parsed.fm, root, "exercise") || !day(pending.date) || typeof pending.complete !== "boolean" || pending.path !== dailyPath(root, pending.date)) throw new Error("待同步记录格式异常，请核对后重试。");
+    let daily = io.vault.getAbstractFileByPath(pending.path);
+    if (!daily) {
+      await folders(io.vault, pending.path);
+      const body = "\n```personal-exercise\ndaily\n```\n\n# " + pending.date + " 每日练习\n\n## 今日练习\n\n- [ ] " + file.basename + "：" + Core.parentLink(file.path) + "\n";
+      try { daily = await io.vault.create(pending.path, pack({type:"exercise_daily",archived:false,created:pending.date,study_date:pending.date,status:"学习中",study_mode:"学习记录",new_target:0}, body, io.codec)); }
+      catch(e) { daily = io.vault.getAbstractFileByPath(pending.path); if (!daily) throw e; }
+    }
+    const expected = await io.vault.read(daily);
+    await io.vault.process(daily, current => {
+      if (current !== expected) throw new Error("当天记录刚有新修改，请重试同步；学习结果已保留。");
+      const doc = Core.splitNote(current, io.codec), fm = {...doc.fm};
+      if (fm.type !== "exercise_daily" || fm.archived === true || day(fm.study_date) !== pending.date) throw new Error("当天记录类型、日期或归档状态不匹配，请核对；学习结果已保留。");
+      const linked = entries(doc.body, daily.path, root, io.resolve);
+      const matches = linked.result.filter(e => e.path === file.path);
+      if (matches.length > 1) throw new Error("当天记录重复引用本题，请保留一个练习勾选后重试同步。");
+      let body;
+      if (matches.length === 1) {
+        const at = matches[0].index;
+        linked.lines[at] = linked.lines[at].replace(/^(\s*[-*] \[)[ xX](\])/, (_,a,b) => a + (pending.complete ? "x" : " ") + b);
+        body = linked.lines.join("\n");
+      } else body = doc.body.trimEnd() + "\n\n## 追加练习\n\n- [" + (pending.complete ? "x" : " ") + "] " + file.basename + "：" + Core.parentLink(file.path) + "\n";
+      const all = entries(body, daily.path, root, io.resolve).result;
+      fm.completed_count = all.filter(e => e.checked).length;
+      fm.status = all.length && fm.completed_count === all.length ? "完成" : "学习中";
+      return pack(fm, body, io.codec);
+    });
+    await io.vault.process(file, current => {
+      const doc = Core.splitNote(current, io.codec), fm = {...doc.fm};
+      if (fm.study_sync_pending?.id === pending.id) delete fm.study_sync_pending;
+      return pack(fm, doc.body, io.codec);
+    });
+    return {pending:false, daily};
+  }
+  async function recordExercise(options, io) {
+    const {file, root, expectedSource, change} = options, today = Core.localDate(options.now || new Date());
+    validate(change, today); assertCurrent(file, expectedSource, io);
+    if (change.complete && !change.verified) throw new Error("完成练习需要本次实际运行或提交结果，请确认已验证。");
+    const bank=await bankMode(root,io);
+    const id = options.id || Date.now().toString(36) + Math.random().toString(36).slice(2,10);
+    await io.vault.process(file, current => {
+      if (current !== expectedSource) throw new Error("笔记已有新修改，请重新打开；本次输入仍保留。");
+      const doc = Core.splitNote(current, io.codec), fm = {...doc.fm};
+      if (!scoped(file, fm, root, "exercise")) throw new Error("只记录刷题目录内的实际题目。");
+      writable(fm);
+      if (fm.study_sync_pending) throw new Error("上一条学习结果待同步，请先同步当天记录。");
+      const review = Boolean(day(fm.first_studied) && day(fm.first_studied) < change.date);
+      dates(fm, change, review);
+      if (change.complete) fm.status = "完成";
+      else if (!["完成","已完成"].includes(fm.status)) fm.status = "学习中";
+      if(bank&&change.date>=day(fm.last_study_date)){
+        const time = scheduleParts(fm).time;
+        if(change.next && time)fm.提醒时间=change.next+" "+time;
+        else if(change.complete)fm.启用提醒=false;
+      }
+      if(!bank)fm.study_sync_pending = {id,date:change.date,path:dailyPath(root,change.date),complete:change.complete};
+      return pack(fm, history(doc.body,change,id,review ? "复习记录" : "本次学习"), io.codec);
+    });
+    if(bank)return {pending:false,bank:true};
+    try { return await sync({file,root},io); }
+    catch(error) { return {pending:true, message:"学习结果已保存，当天记录待同步：" + error.message}; }
+  }
+  function chapterPlan(fm) {
+    const p = fm.chapter_plan && typeof fm.chapter_plan === "object" ? fm.chapter_plan : {};
+    return {goals:Array.isArray(p.goals) ? p.goals.filter(x=>typeof x==="string") : [], checks:Array.isArray(p.checks) ? p.checks.filter(x=>typeof x==="string") : [], next:typeof p.next==="string" ? p.next : "", nextTitle:typeof p.next_title==="string" ? p.next_title : ""};
+  }
+  async function recordInterview(options,io) {
+    const {file,root,expectedSource,change}=options;
+    validate(change,Core.localDate(options.now||new Date()));assertCurrent(file,expectedSource,io);
+    if(change.complete&&!change.verified)throw new Error("请先实际复述或演示，并确认本次结果已经验证。");
+    return io.vault.process(file,current=>{
+      if(current!==expectedSource)throw new Error("笔记已有新修改，请重新打开；本次输入仍保留。");
+      const doc=Core.splitNote(current,io.codec),fm={...doc.fm};
+      if(!scoped(file,fm,root,"knowledge")||fm.note_kind!=="interview_question")throw new Error("请选择实际面试题笔记。");
+      writable(fm);dates(fm,change,Boolean(day(fm.first_studied)&&day(fm.first_studied)<change.date));
+      if(change.complete)fm.status="完成";else if(!["完成","已完成"].includes(fm.status))fm.status="学习中";
+      return pack(fm,history(doc.body,change,options.id||Date.now().toString(36)+Math.random().toString(36).slice(2,8),"面试作答与回顾"),io.codec);
+    });
+  }
+  async function recordChapter(options, io) {
+    const {file, root, expectedSource, change} = options;
+    validate(change, Core.localDate(options.now || new Date())); assertCurrent(file,expectedSource,io);
+    return io.vault.process(file, current => {
+      if (current !== expectedSource) throw new Error("笔记已有新修改，请重新打开；本次输入仍保留。");
+      const doc = Core.splitNote(current,io.codec), fm={...doc.fm};
+      if (!scoped(file,fm,root,"learning")) throw new Error("只记录学习目录内的实际章节。");
+      writable(fm); const p=chapterPlan(fm);
+      if (change.complete && (!change.verified || !p.checks.length || !Array.isArray(change.checks) || change.checks.length!==p.checks.length || !change.checks.every(v=>v===true))) throw new Error("请按本章验收标准逐项验证，并留下实际证据。");
+      dates(fm,change,Boolean(day(fm.first_studied) && day(fm.first_studied)<change.date));
+      if (change.complete) { fm.chapter_passed=true;fm.chapter_passed_at=change.date;fm.status="完成"; }
+      else if (fm.chapter_passed!==true) fm.status="学习中";
+      return pack(fm,history(doc.body,change,options.id || Date.now().toString(36)+Math.random().toString(36).slice(2,8),"章节学习与验收"),io.codec);
+    });
+  }
+  async function preparePlan(options,io) {
+    const {root}=options,today=Core.localDate(options.now||new Date()),path=dailyPath(root,today);
+    if(await bankMode(root,io))return {bank:true,file:io.vault.getAbstractFileByPath(root+"/06_刷题/刷题中心.md")};
+    const existing=io.vault.getAbstractFileByPath(path);
+    if(existing){
+      const doc=Core.splitNote(await io.vault.read(existing),io.codec);
+      if(doc.fm.type!=="exercise_daily"||doc.fm.archived===true||day(doc.fm.study_date)!==today)throw new Error("当天记录类型或日期异常，请先核对；未分配新题。");
+      return {existing:true,file:existing,mode:doc.fm.study_mode||"每日新题"};
+    }
+    const rows=[];
+    for(const file of io.vault.getMarkdownFiles()) {
+      if(!file.path.startsWith(root+"/06_刷题/题目/")||file.extension!=="md")continue;
+      const doc=Core.splitNote(await io.vault.read(file),io.codec);
+      if(scoped(file,doc.fm,root,"exercise")&&doc.fm.archived!==true)rows.push({file,fm:doc.fm});
+    }
+    const selected=plan(rows,today);
+    if(selected.mode!=="清理积压")return {...selected,file:null};
+    let body="\n```personal-exercise\ndaily\n```\n\n# "+today+" 每日练习\n\n今天先清理积压：以前未完成 "+selected.backlogCount+" 道，达到 4 道阈值，今天不分配新题。\n\n## 今日练习\n\n";
+    for(const r of selected.practice){
+      const url=typeof r.fm.problem_url==="string"&&/^https:\/\/leetcode\.cn\/problems\/[a-z0-9-]+\/$/.test(r.fm.problem_url)?"[去力扣做题]("+r.fm.problem_url+") · ":"";
+      body+="- [ ] "+r.file.basename+"："+url+Core.parentLink(r.file.path)+"\n";
+    }
+    body+="\n## 到期复习（额外，可选）\n\n";
+    body+=selected.reviews.length?selected.reviews.map(r=>"- "+Core.parentLink(r.file.path)).join("\n")+"\n":"目前没有额外的到期复习。\n";
+    body+="\n## 今日反馈\n\n练习后点击「记录本次学习」，保存真实结果并同步勾选和复习安排。\n";
+    await folders(io.vault,path);
+    // Creating must fail rather than replace a plan created concurrently.
+    const file=await io.vault.create(path,pack({type:"exercise_daily",archived:false,created:today,study_date:today,status:"未开始",study_mode:"清理积压",new_target:0,allocation_complete:true,backlog_at_plan:selected.backlogCount},body,io.codec));
+    return {...selected,file};
+  }
+  return {HINTS,MASTERY,day,scoped,collect,plan,dailyPath,entries,recordExercise,recordChapter,recordInterview,sync,chapterPlan,preparePlan,bankMode,scheduleParts,scheduleRows,updateSchedule};
+};
+
+return module.exports;
+})();
+
+const FlowCore = buildLearningCore(Core);
+const buildLearningViews = (() => {
+const module = {exports:{}};
+"use strict";
+module.exports = function learningViews({Modal, Notice, MarkdownRenderChild, Core, FlowCore, parseYaml, stringifyYaml}) {
+  const codec={parseYaml,stringifyYaml};
+  const button=(el,text,action,primary=false)=>{const b=el.createEl("button",{text,cls:"pw-button"+(primary?" pw-primary":"")});b.addEventListener("click",action);return b;};
+  function field(el,label,tag="input",value="") {
+    const wrap=el.createEl("label",{cls:"ps-field"});wrap.createEl("span",{text:label});
+    const input=wrap.createEl(tag,{attr:{"aria-label":label}});input.value=value;return input;
+  }
+  function choices(input,values,selected) {for(const [value,text] of values)input.createEl("option",{text,attr:{value}});input.value=selected;}
+  function check(el,label) {const wrap=el.createEl("label",{cls:"lf-check"});const input=wrap.createEl("input",{attr:{type:"checkbox"}});wrap.createEl("span",{text:label});return input;}
+  function tomorrow(date) {return new Date(Date.parse(date+"T00:00:00Z")+86400000).toISOString().slice(0,10);}
+  class SessionModal extends Modal {
+    constructor(plugin,file,source) {super(plugin.app);Object.assign(this,{plugin,file,source});this.fm=Core.splitNote(source,codec).fm;this.chapter=this.fm.type==="learning";this.interview=this.fm.note_kind==="interview_question";this.bank=this.fm.type==="exercise"&&plugin.exerciseBankMode?.()===true;}
+    onOpen() {
+      this.containerEl.addClass("ps-modal");this.containerEl.addClass("pw-modal");
+      if(this.fm.study_sync_pending){this.pending();return;}
+      this.contentEl.createEl("h2",{text:"记录本次学习"});this.contentEl.createEl("p",{text:this.file.basename,cls:"pw-muted"});
+      const today=Core.localDate();
+      this.date=field(this.contentEl,"实际学习日期","input",today);this.date.type="date";this.date.max=today;
+      this.question=field(this.contentEl,"本次练习或解释的问题","textarea",this.interview?(this.fm.question||this.file.basename):this.file.basename);
+      this.answer=field(this.contentEl,"实际回答、代码、运行或提交结果","textarea");this.answer.rows=8;
+      this.answer.placeholder="保留真实结果和代码；未运行时如实写明。";
+      this.hint=field(this.contentEl,"提示程度","select");choices(this.hint,FlowCore.HINTS.map(x=>[x,x]),"无提示");
+      this.result=field(this.contentEl,"本次结果","select");choices(this.result,[["continue","继续学习"],["complete",this.chapter?"本章验收通过":this.interview?"本题回答完成":"本次练习完成"]],"continue");
+      this.verified=check(this.contentEl,this.interview?"我已实际复述或演示，并按要点核对；不是只读过参考资料。":"上述结果已经实际验证（运行、提交或按验收要求实际演示），不是仅看懂题解。");
+      this.criteria=[];
+      if(this.chapter) {
+        this.contentEl.createEl("h3",{text:"本章验收标准"});
+        const p=FlowCore.chapterPlan(this.fm);
+        for(const text of p.checks)this.criteria.push(check(this.contentEl,text));
+        if(!p.checks.length)this.contentEl.createEl("p",{text:"本章尚未配置验收标准，可记录学习结果，补齐标准后再确认通过。",cls:"pw-muted"});
+      }
+      this.mastery=field(this.contentEl,"掌握程度（自行评估，不自动提高）","select");choices(this.mastery,[["","保持原值："+(this.fm.mastery||"未验收")],...FlowCore.MASTERY.map(x=>[x,x])],"");
+      const prior=FlowCore.day(this.fm.next_review);
+      this.next=field(this.contentEl,"下次复习日期","input",prior>=today?prior:tomorrow(today));this.next.type="date";
+      this.feedback=field(this.contentEl,"卡点与下一步（可选）","textarea");
+      this.contentEl.createEl("p",{text:this.chapter?"保存回答与验收依据，同时更新实际学习日期和复习安排。验收通过后，章节页会显示下一章入口。":this.interview?"保存原始作答、提示程度、卡点和复习安排。面试题独立积累，不计入算法每日两题。":this.bank?"保存本题真实结果与复习日期，题库状态随即更新；已设时刻会用于下次复习，不创建每日两题文件。":"保存题目结果、更新状态和复习日期，并同步该日练习勾选。无需再逐处修改；留空复习日期会取消旧安排。",cls:"pw-muted"});
+      this.error=this.contentEl.createDiv({cls:"pph-error",attr:{"aria-live":"polite"}});
+      const actions=this.contentEl.createDiv({cls:"pw-actions"});this.save=button(actions,"保存本次学习",()=>{void this.submit();},true);button(actions,"取消",()=>this.close());
+      this.answer.focus();
+    }
+    pending(message="学习结果已保存，尚需同步当天记录。重试只同步勾选，不会重复追加学习内容。") {
+      this.contentEl.empty();this.contentEl.createEl("h2",{text:"同步当天记录"});this.contentEl.createEl("p",{text:message});
+      this.error=this.contentEl.createDiv({cls:"pph-error",attr:{"aria-live":"polite"}});
+      this.save=button(this.contentEl,"重试同步",async()=>{
+        if(this.busy)return;this.busy=true;this.save.disabled=true;
+        try {await this.plugin.syncExercise(this.file);this.close();new Notice("当天记录已同步。");}
+        catch(e){this.error.setText(e.message||String(e));}
+        finally{this.busy=false;this.save.disabled=false;}
+      },true);button(this.contentEl,"稍后处理",()=>this.close());
+    }
+    async submit() {
+      if(this.busy)return;this.busy=true;this.save.disabled=true;this.error.setText("");
+      const change={date:this.date.value,question:this.question.value,answer:this.answer.value,hint:this.hint.value,complete:this.result.value==="complete",verified:this.verified.checked,mastery:this.mastery.value,next:this.next.value,feedback:this.feedback.value,checks:this.criteria.map(x=>x.checked)};
+      try {
+        const result=await this.plugin.recordLearning(this.file,change,this.source);
+        if(result?.pending)this.pending(result.message);
+        else {this.close();new Notice(this.chapter||this.interview||this.bank?"学习结果与复习安排已保存。":"题目结果、当天勾选与复习安排已同步。");}
+      }catch(e){this.error.setText(e.message||String(e));}
+      finally{this.busy=false;this.save.disabled=false;}
+    }
+    onClose(){this.contentEl.empty();}
+  }
+  class PickModal extends Modal {
+    constructor(plugin){super(plugin.app);this.plugin=plugin;}
+    onOpen(){
+      this.contentEl.createEl("h2",{text:"选择本次学习的题目"});
+      const rows=this.plugin.exerciseRecords().sort((a,b)=>String(b.fm.assigned_date||"").localeCompare(String(a.fm.assigned_date||""))||a.file.path.localeCompare(b.file.path));
+      if(!rows.length){this.contentEl.createEl("p",{text:"当前没有题目，请先准备今日练习。"});return;}
+      const select=field(this.contentEl,"题目","select");choices(select,rows.map(r=>[r.file.path,r.file.basename+" · "+(r.fm.status||"未开始")]),rows[0].file.path);
+      button(this.contentEl,"记录本次学习",()=>{const f=this.plugin.app.vault.getAbstractFileByPath(select.value);this.close();void this.plugin.openLearningRecord(f);},true);
+    }
+    onClose(){this.contentEl.empty();}
+  }
+  class ScheduleModal extends Modal {
+    constructor(plugin,file,source){super(plugin.app);Object.assign(this,{plugin,file,source});this.fm=Core.splitNote(source,codec).fm;}
+    onOpen(){
+      this.contentEl.createEl("h2",{text:"安排学习 · "+this.file.basename});
+      const at=FlowCore.scheduleParts(this.fm);
+      this.date=field(this.contentEl,"下次提醒日期","input",at.date);this.date.type="date";
+      this.time=field(this.contentEl,"提醒时间（北京时间）","input",at.time||"");this.time.type="time";
+      this.enabled=check(this.contentEl,"启用本题微信提醒");this.enabled.checked=this.fm.启用提醒===true;
+      this.contentEl.createEl("p",{text:"与其他笔记共用「启用提醒、提醒时间、重复规则」。日期留空会清除安排并关闭提醒。发送通知需要另配服务。保存学习结果时，下次复习会沿用这个时间。",cls:"pw-muted"});
+      this.error=this.contentEl.createDiv({cls:"pph-error"});
+      this.save=button(this.contentEl,"保存安排",()=>{void this.submit();},true);button(this.contentEl,"取消",()=>this.close());
+    }
+    async submit(){if(this.busy)return;this.busy=true;this.save.disabled=true;try{await this.plugin.updateExerciseSchedule(this.file,{date:this.date.value,time:this.time.value,enabled:this.enabled.checked},this.source);this.close();new Notice("学习安排已保存。");}catch(e){this.error.setText(e.message||String(e));}finally{this.busy=false;this.save.disabled=false;}}
+    onClose(){this.contentEl.empty();}
+  }
+  class ExercisePanel extends MarkdownRenderChild {
+    constructor(plugin,el,path,mode){super(el);Object.assign(this,{plugin,path,mode});this.generation=0;this.tab="all";}
+    onload(){
+      this.alive=true;
+      for(const name of ["changed","resolved"])this.registerEvent(this.plugin.app.metadataCache.on(name,()=>this.queue()));
+      for(const name of ["rename","delete"])this.registerEvent(this.plugin.app.vault.on(name,()=>this.queue()));
+      this.registerInterval(window.setInterval(()=>this.queue(),60000));this.queue();
+    }
+    onunload(){this.alive=false;this.generation++;window.clearTimeout(this.timer);}
+    queue(){window.clearTimeout(this.timer);this.timer=window.setTimeout(()=>{void this.render().catch(e=>{if(this.alive)this.containerEl.setText("练习入口暂不可用："+e.message);});},100);}
+    async render(){
+      const generation=++this.generation, root=this.plugin.settings.root, today=Core.localDate(), rows=this.plugin.exerciseRecords();
+      const file=this.plugin.app.vault.getAbstractFileByPath(this.path);
+      const bank=this.plugin.exerciseBankMode?.()===true;
+      let chosen=[],mode="",date=today;
+      if(this.mode==="note")chosen=rows.filter(r=>r.file===file);
+      else if(bank&&this.mode==="center")chosen=FlowCore.scheduleRows(rows,today,this.tab);
+      else {
+        const daily=this.mode==="daily"?file:this.plugin.app.vault.getAbstractFileByPath(FlowCore.dailyPath(root,today));
+        if(daily){
+          const source=await this.plugin.app.vault.read(daily), doc=Core.splitNote(source,codec);
+          if(doc.fm.type==="exercise_daily"&&doc.fm.archived!==true){
+            mode=String(doc.fm.study_mode||"每日新题");date=FlowCore.day(doc.fm.study_date)||today;
+            const linked=FlowCore.entries(doc.body,daily.path,root,(target,from)=>this.plugin.app.metadataCache.getFirstLinkpathDest(target,from)).result;
+            chosen=rows.filter(r=>linked.some(e=>e.path===r.file.path));
+          }
+        }else chosen=rows.filter(r=>FlowCore.day(r.fm.assigned_date)===today);
+      }
+      if(!this.alive||generation!==this.generation)return;
+      const el=this.containerEl;el.empty();el.addClass("pph-workspace");el.addClass("ps-workspace");
+      const header=el.createDiv({cls:"pw-header"});header.createEl("h2",{text:this.mode==="note"?"本题学习记录":bank&&this.mode==="center"?"算法题库 · 按计划学习":date+" · "+(mode||"今日练习")});
+      const actions=header.createDiv({cls:"pw-actions"});
+      if(this.mode!=="note")button(actions,"记录本次学习",()=>new PickModal(this.plugin).open(),true);
+      const p=FlowCore.plan(rows,today);
+      if(bank&&this.mode==="center"){
+        const tabs=el.createDiv({cls:"pw-actions"});for(const [key,label] of [["all","全部题库"],["today","今日与逾期"],["review","到期复习"]])button(tabs,label,()=>{this.tab=key;void this.render();},this.tab===key);
+        el.createEl("p",{text:"题目已在库中；打开任一题练习，或点「安排学习」修改日期、时间与提醒。完成后记录真实结果，不等待 AI 每天更新。",cls:"pw-muted"});
+      }else if(this.mode==="center")el.createEl("p",{text:"以前未完成 "+p.backlogCount+" 道；达到 4 道时，下一次安排先补旧题与复习，暂停新增。已有当天计划保持。",cls:"pw-muted"});
+      if(!chosen.length)el.createEl("p",{text:bank?"这个视图目前没有题目，可切换「全部题库」自由练习。":"当前没有可显示的练习。可手动准备今日计划或记录已经练习的题目。",cls:"pw-muted"});
+      const grid=el.createDiv({cls:"pw-grid"});
+      for(const r of chosen){
+        const card=grid.createEl("article",{cls:"pw-card"});card.createEl("h3",{text:r.file.basename});
+        card.createEl("p",{text:(r.fm.status||"未开始")+" · "+(r.fm.mastery||"未验收")+" · 下次复习 "+(FlowCore.day(r.fm.next_review)||"未安排"),cls:"pw-muted"});
+        if(bank){const at=FlowCore.scheduleParts(r.fm);card.createEl("p",{text:"下次提醒："+(at.date?at.date+" "+at.time:"未安排，自由练习")+" · 微信提醒"+(r.fm.启用提醒===true?"已开":"已关"),cls:"pw-muted"});}
+        const controls=card.createDiv({cls:"pw-actions"});
+        if(typeof r.fm.problem_url==="string"&&/^https:\/\/leetcode\.cn\/problems\/[a-z0-9-]+\/$/.test(r.fm.problem_url))controls.createEl("a",{text:"去力扣做题 ↗",attr:{href:r.fm.problem_url,target:"_blank",rel:"noopener noreferrer"},cls:"pw-button"});
+        button(controls,r.fm.study_sync_pending?"同步当天记录":"记录本次学习",()=>{void this.plugin.openLearningRecord(r.file);},true);
+        if(bank)button(controls,"安排学习",()=>{void this.plugin.app.vault.read(r.file).then(source=>new ScheduleModal(this.plugin,r.file,source).open()).catch(e=>new Notice(e.message||String(e)));});
+        if(this.mode!=="note")button(controls,"打开笔记",()=>{void this.plugin.app.workspace.openLinkText(r.file.path,this.path,false);});
+      }
+    }
+  }
+  return {SessionModal,PickModal,ExercisePanel,ScheduleModal};
 };
 
 return module.exports;
@@ -1185,7 +1624,8 @@ class CreatePageModal extends Modal {
 }
 const HomePanel = buildHomePanel({MarkdownRenderChild, TFile, Notice, setIcon, Core, HomeCore, CreatePageModal});
 const ProjectViews = buildProjectViews({Modal, Setting, Notice, MarkdownRenderChild, TFile, setIcon, Core, ProjectCore, parseYaml, stringifyYaml, CreatePageModal});
-const StudyViews = buildStudyViews({Modal, Notice, MarkdownRenderChild, TFile, Core, StudyCore, parseYaml, stringifyYaml});
+const StudyViews = buildStudyViews({Modal, Notice, MarkdownRenderChild, TFile, Core, StudyCore, FlowCore, parseYaml, stringifyYaml});
+const LearningViews = buildLearningViews({Modal, Notice, MarkdownRenderChild, Core, FlowCore, parseYaml, stringifyYaml});
 class CapturePanel extends MarkdownRenderChild {
   constructor(plugin, el) { super(el); this.plugin=plugin; }
   onload() {
@@ -1331,6 +1771,14 @@ module.exports = class ProjectPageHelper extends Plugin {
       try { this.settings.root = Core.validateRoot(data.root); } catch {}
     }
     this.addSettingTab(new SettingsTab(this.app, this));
+    this.addCommand({id:"prepare-daily-practice",name:"检查今日刷题积压并准备练习",callback:()=>{
+      void this.prepareDailyPractice().then(r=>{if(r.bank)void this.app.workspace.openLinkText(r.file.path,"",false);new Notice(r.bank?"当前使用题库计划，请直接安排题目日期与时间。":r.existing?"沿用当天练习计划。":r.file?"今日暂停新增，已安排旧题练习。":"积压少于 4 道，可按题单安排两道新题。");}).catch(e=>new Notice(e.message||String(e)));
+    }});
+    this.addCommand({id:"record-learning-session",name:"记录本次学习",callback:()=>{
+      const file=this.app.workspace.getActiveFile(),fm=file?(this.app.metadataCache.getFileCache(file)?.frontmatter||{}):{};
+      if(FlowCore.scoped(file,fm,this.settings.root,"exercise")||FlowCore.scoped(file,fm,this.settings.root,"learning")||(FlowCore.scoped(file,fm,this.settings.root,"knowledge")&&fm.note_kind==="interview_question"))void this.openLearningRecord(file);
+      else new LearningViews.PickModal(this).open();
+    }});
     this.addCommand({id: "new-learning-chapter", name: "新建学习章节", callback: () => new StudyViews.CreateStudyModal(this, "learning").open()});
     this.addCommand({id: "new-knowledge-note", name: "新建知识笔记", callback: () => new StudyViews.CreateStudyModal(this, "knowledge").open()});
     this.addCommand({ id: "new-project", name: "新建项目", callback: () => new CreatePageModal(this, "project", null, false).open() });
@@ -1360,6 +1808,10 @@ module.exports = class ProjectPageHelper extends Plugin {
     this.registerMarkdownCodeBlockProcessor("personal-study", (source, el, ctx) => {
       const mode = ["center", "knowledge"].includes(source.trim()) ? source.trim() : "note";
       ctx.addChild(new StudyViews.StudyPanel(this, el, ctx.sourcePath, mode));
+    });
+    this.registerMarkdownCodeBlockProcessor("personal-exercise", (source,el,ctx)=>{
+      const mode=["center","daily"].includes(source.trim())?source.trim():"note";
+      ctx.addChild(new LearningViews.ExercisePanel(this,el,ctx.sourcePath,mode));
     });
     this.registerEvent(this.app.metadataCache.on("changed", (file, _text, cache) => {
       if (Core.classificationKind(cache?.frontmatter || this.app.metadataCache.getFileCache(file)?.frontmatter || {})) this.queueCapture(file);
@@ -1452,6 +1904,56 @@ module.exports = class ProjectPageHelper extends Plugin {
   }
   studyRecords(today) {
     return StudyCore.collect(this.app.vault.getMarkdownFiles(), file => this.app.metadataCache.getFileCache(file)?.frontmatter, this.settings.root, today);
+  }
+  exerciseRecords() {
+    return FlowCore.collect(this.app.vault.getMarkdownFiles(),file=>this.app.metadataCache.getFileCache(file)?.frontmatter,this.settings.root);
+  }
+  exerciseBankMode() {
+    const file=this.app.vault.getAbstractFileByPath(this.settings.root+"/06_刷题/刷题中心.md");
+    return Boolean(file&&this.app.metadataCache.getFileCache(file)?.frontmatter?.practice_mode==="题库计划");
+  }
+  updateExerciseSchedule(file,change,expectedSource) {
+    const operation=this.recordChain.catch(()=>{}).then(()=>FlowCore.updateSchedule({root:this.settings.root,file,change,expectedSource},this.learningIO()));
+    this.recordChain=operation;return operation;
+  }
+  prepareDailyPractice() {
+    const operation=this.recordChain.catch(()=>{}).then(()=>FlowCore.preparePlan({root:this.settings.root},this.learningIO()));
+    this.recordChain=operation;return operation;
+  }
+  async openLearningRecord(file) {
+    try {
+      if(!file)throw new Error("请先选择一篇实际题目或章节。");
+      const source=await this.app.vault.read(file),fm=Core.splitNote(source,{parseYaml,stringifyYaml}).fm;
+      if(!FlowCore.scoped(file,fm,this.settings.root,"exercise")&&!FlowCore.scoped(file,fm,this.settings.root,"learning")&&!(FlowCore.scoped(file,fm,this.settings.root,"knowledge")&&fm.note_kind==="interview_question"))throw new Error("请选择实际算法题、章节或面试题。");
+      new LearningViews.SessionModal(this,file,source).open();
+    }catch(e){new Notice(e.message||String(e));}
+  }
+  learningIO() {
+    return {vault:this.app.vault,codec:{parseYaml,stringifyYaml},resolve:(target,from)=>this.app.metadataCache.getFirstLinkpathDest(target,from)};
+  }
+  recordLearning(file,change,expectedSource) {
+    const operation=this.recordChain.catch(()=>{}).then(()=>{
+      const fm=Core.splitNote(expectedSource,{parseYaml,stringifyYaml}).fm;
+      return (fm.type==="exercise"?FlowCore.recordExercise:fm.note_kind==="interview_question"?FlowCore.recordInterview:FlowCore.recordChapter)({root:this.settings.root,file,change,expectedSource},this.learningIO());
+    });this.recordChain=operation;return operation;
+  }
+  syncExercise(file) {
+    const operation=this.recordChain.catch(()=>{}).then(()=>FlowCore.sync({root:this.settings.root,file},this.learningIO()));
+    this.recordChain=operation;return operation;
+  }
+  linkNextChapter(file,nextFile) {
+    const operation=this.recordChain.catch(()=>{}).then(async()=>{
+      const nextSource=await this.app.vault.read(nextFile),nextFm=Core.splitNote(nextSource,{parseYaml,stringifyYaml}).fm;
+      return this.app.vault.process(file,current=>{
+      const doc=Core.splitNote(current,{parseYaml,stringifyYaml}),fm={...doc.fm};
+      if(!FlowCore.scoped(file,fm,this.settings.root,"learning")||fm.chapter_passed!==true||fm.archived===true)throw new Error("请先完成本章验收，再关联下一章。");
+      if(!FlowCore.scoped(nextFile,nextFm,this.settings.root,"learning")||nextFm.archived===true||nextFm.topic!==fm.topic||nextFile===file)throw new Error("下一章必须是本主题下的实际学习章节。");
+      const p=FlowCore.chapterPlan(fm),resolved=Core.parentTargets(p.next).map(t=>this.app.metadataCache.getFirstLinkpathDest(t,file.path)).filter(Boolean);
+      if(resolved.length&&resolved[0]!==nextFile)throw new Error("下一章关联已变化，新建笔记已保留，请核对后手动关联。");
+      fm.chapter_plan={...(fm.chapter_plan||{}),next:Core.parentLink(nextFile.path),next_title:nextFile.basename};
+      return "---\n"+stringifyYaml(fm).trimEnd()+"\n---\n"+doc.body;
+      });
+    });this.recordChain=operation;return operation;
   }
   createStudy(options) {
     const operation = this.recordChain.catch(() => {}).then(() => StudyCore.create({...options, root: this.settings.root}, {vault: this.app.vault, codec: {parseYaml, stringifyYaml}}));

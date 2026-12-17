@@ -1,0 +1,52 @@
+filters:
+  and:
+  - '!file.inFolder("personal-system-starter/91_模板")'
+  - file.inFolder("personal-system-starter")
+  - file.ext == "md"
+  - '!("/" + file.path).contains("/91_模板/")'
+  - '!("/" + file.path).lower().contains("/templates/")'
+  - '!file.inFolder("personal-system-starter/99_迁移记录")'
+  - note.is_example != true
+  - note.archived != true
+  - file.inFolder("personal-system-starter/05_求职/面试准备")
+formulas:
+  所属公司: if(note.company, note.company, "未分类")
+  主题: if(note.topic, note.topic, "")
+  更新日期: file.mtime.format("YYYY-MM-DD")
+properties:
+  file.name:
+    displayName: 资料名称
+  formula.所属公司:
+    displayName: 公司
+  formula.主题:
+    displayName: 主题/类型
+  formula.更新日期:
+    displayName: 最近更新
+views:
+- type: table
+  name: 按公司分组
+  groupBy:
+    property: formula.所属公司
+    direction: ASC
+  order:
+  - file.name
+  - formula.主题
+  - formula.更新日期
+  sort:
+  - property: file.mtime
+    direction: DESC
+  columnSize:
+    file.name: 340
+    formula.主题: 200
+    formula.更新日期: 110
+- type: table
+  name: 最近更新
+  order:
+  - file.name
+  - formula.所属公司
+  - formula.主题
+  - formula.更新日期
+  sort:
+  - property: file.mtime
+    direction: DESC
+  limit: 15

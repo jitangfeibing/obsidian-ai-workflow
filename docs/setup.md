@@ -6,11 +6,11 @@
 
 Obsidian 桌面应用、Local REST API with MCP 插件、OpenAI Tunnel ID、对应组织的 Runtime API Key，以及允许添加自定义 MCP 应用的 ChatGPT 环境。实际入口与权限以账号及工作区为准。
 
-当前文档记录已验证的 Windows AMD64 / tunnel-client v0.0.16 / HTTP 27123 / Clash 7897 组合。
+以下端口仅作示例，请以本机配置为准。
 
 ## 本地接口
 
-打开目标 Obsidian 库，启用插件的 HTTP 服务。当前 MCP 地址为 `http://127.0.0.1:27123/mcp/`。在该库的插件设置中获取 API Key。本地请求使用 `Authorization: Bearer <OBSIDIAN_API_KEY>`。
+打开目标 Obsidian 库，启用插件的 HTTP 服务。示例 MCP 地址为 `http://127.0.0.1:27123/mcp/`。在该库的插件设置中获取 API Key。本地请求使用 `Authorization: Bearer <OBSIDIAN_API_KEY>`。
 
 根地址返回 `status: OK` 只证明服务响应；没有携带认证时 `authenticated: false` 可以是正常结果。用正确 Key 请求根地址，需得到 `authenticated: true`。
 
@@ -31,7 +31,7 @@ Obsidian 桌面应用、Local REST API with MCP 插件、OpenAI Tunnel ID、对�
 
 ## 常驻运行
 
-打开 Obsidian 和 Clash 后，使用 `windows/01-Install.cmd` 保存密钥并注册登录启动。细节见 [启动包说明](../windows/README.md)。新版脚本通过 Profile、ProxyUrl 和 HealthListenAddr 参数指定这些值；首次安装默认直连，升级复用原有未显式更改的配置。
+打开 Obsidian 和所需的可选代理后，使用 `windows/01-Install.cmd` 保存密钥并注册登录启动。细节见 [启动包说明](../windows/README.md)。新版脚本通过 Profile、ProxyUrl 和 HealthListenAddr 参数指定这些值；首次安装默认直连，升级复用原有未显式更改的配置。
 
 如果希望改动端口、配置名称或代理类型，先阅读脚本；这一版没有统一配置向导。
 

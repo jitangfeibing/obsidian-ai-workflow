@@ -53,7 +53,15 @@ module.exports = function studyCore(Core) {
     const fm = {...parsed.fm, type: kind, archived: false, created: date, topic: topic || null};
     fm.status = fm.status || (kind === "learning" ? "学习中" : "草稿");
     fm.last_review = null; fm.next_review = null;
-    if (kind === "learning") fm.mastery = "未验收";
+    if (kind === "learning") {
+      fm.mastery = "未验收";fm.chapter_passed=false;fm.chapter_passed_at=null;
+      for(const key of ["first_studied","last_practiced","last_study_date"])fm[key]=null;
+      if(options.plan){
+        for(const key of ["goals","checks"])if(!Array.isArray(options.plan[key])||options.plan[key].some(x=>typeof x!=="string"||!x.trim()||x.length>3000))throw new Error("章节目标与验收标准应为文字列表。");
+        if(typeof options.plan.next_title!=="string"||options.plan.next_title.length>200)throw new Error("下一章标题格式无效。");
+        fm.chapter_plan={goals:options.plan.goals,checks:options.plan.checks,next_title:options.plan.next_title,next:null};
+      }
+    }
     if (url) fm.source_urls = [...new Set([...(Array.isArray(fm.source_urls) ? fm.source_urls : []), url])];
     const body = parsed.body.includes("```personal-study") ? parsed.body : "\n```personal-study\nnote\n```\n\n" + parsed.body.replace(/^\n+/, "");
     const content = "---\n" + io.codec.stringifyYaml(fm).trimEnd() + "\n---\n" + body;

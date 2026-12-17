@@ -1,5 +1,5 @@
 "use strict";
-module.exports = function studyViews({Modal, Notice, MarkdownRenderChild, TFile, Core, StudyCore, parseYaml, stringifyYaml}) {
+module.exports = function studyViews({Modal, Notice, MarkdownRenderChild, TFile, Core, StudyCore, FlowCore, parseYaml, stringifyYaml}) {
   const codec = {parseYaml, stringifyYaml};
   function button(el, text, action, primary = false) {
     const b = el.createEl("button", {text, cls: "pw-button" + (primary ? " pw-primary" : "")});
@@ -19,12 +19,17 @@ module.exports = function studyViews({Modal, Notice, MarkdownRenderChild, TFile,
     void plugin.app.workspace.openLinkText(path, "", Boolean(event?.ctrlKey || event?.metaKey));
   }
   class CreateStudyModal extends Modal {
-    constructor(plugin, kind = "learning") { super(plugin.app); this.plugin = plugin; this.kind = kind; }
+    constructor(plugin, kind = "learning", preset = {}) { super(plugin.app); this.plugin = plugin; this.kind = kind; this.preset=preset; }
     onOpen() {
       this.containerEl.addClass("ps-modal"); this.containerEl.addClass("pw-modal"); this.contentEl.createEl("h2", {text: this.kind === "learning" ? "新建学习章节" : "新建知识笔记"});
-      this.title = field(this.contentEl, "标题", "input", "", this.kind === "learning" ? "例如：第二章 Agent 工具调用" : "例如：MCP 与工具调用的关系");
-      this.topic = field(this.contentEl, this.kind === "learning" ? "学习主题" : "主题（可选）", "input", "", "例如：Agent 或 FastAPI");
+      this.title = field(this.contentEl, "标题", "input", this.preset.title||"", this.kind === "learning" ? "例如：第二章 Agent 工具调用" : "例如：MCP 与工具调用的关系");
+      this.topic = field(this.contentEl, this.kind === "learning" ? "学习主题" : "主题（可选）", "input", this.preset.topic||"", "例如：Agent 或 FastAPI");
       this.source = field(this.contentEl, "资料链接（可选）", "input", "", "https://…");
+      if(this.kind==="learning"){
+        this.goals=field(this.contentEl,"本章学习目标（每行一项）","textarea");
+        this.checks=field(this.contentEl,"验收标准（每行一个可实际验证的要求）","textarea");
+        this.nextTitle=field(this.contentEl,"下一章方向（课程结束可留空）","input");
+      }
       this.contentEl.createEl("p", {cls: "pw-muted", text: this.kind === "learning" ? "保存到学习目录下的主题文件夹，沿用章节学习模板。章号由你填写，创建后从未验收开始。" : "保存到学习目录下的「资料」，沿用当前知识模板。"});
       this.error = this.contentEl.createDiv({cls: "pph-error", attr: {"aria-live": "polite"}});
       const actions = this.contentEl.createDiv({cls: "pw-actions"});
@@ -34,10 +39,20 @@ module.exports = function studyViews({Modal, Notice, MarkdownRenderChild, TFile,
     async submit() {
       if (this.busy) return; this.busy = true; this.save.disabled = true; this.error.setText("");
       let file;
-      try { file = await this.plugin.createStudy({kind: this.kind, title: this.title.value, topic: this.topic.value, source: this.source.value}); }
+      try {
+        let plan;
+        if(this.kind==="learning"){
+          plan={goals:this.goals.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),checks:this.checks.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean),next_title:this.nextTitle.value.trim()};
+          if(!plan.goals.length||!plan.checks.length)throw new Error("请至少填写一个学习目标和一个可验证的验收标准。");
+        }
+        file = await this.plugin.createStudy({kind: this.kind, title: this.title.value, topic: this.topic.value, source: this.source.value,plan});
+      }
       catch (error) { this.error.setText(error.message || String(error)); }
       finally { this.busy = false; this.save.disabled = false; }
-      if (file) { this.close(); open(this.plugin, file); new Notice("已创建：" + file.basename); }
+      if (file) {
+        if(this.preset.previous)try{await this.plugin.linkNextChapter(this.preset.previous,file);}catch(e){new Notice(e.message||String(e));}
+        this.close(); open(this.plugin, file); new Notice("已创建：" + file.basename);
+      }
     }
     onClose() { this.contentEl.empty(); }
   }
@@ -140,7 +155,7 @@ module.exports = function studyViews({Modal, Notice, MarkdownRenderChild, TFile,
         card.createEl("p", {text: "复习：" + (r.reviewGroup === "invalid" ? "日期异常，请核对属性" : StudyCore.day(r.fm.next_review) || "尚未安排") + " · 上次：" + (StudyCore.day(r.fm.last_review) || "未记录"), cls: "ps-review-date"});
         if (r.sources.length) { const a = card.createEl("a", {text: "查看来源 ↗", attr: {href: r.sources[0], target:"_blank", rel:"noopener noreferrer"}, cls: "ps-source"}); a.setAttr("aria-label", "查看来源：" + r.file.basename); }
         const actions = card.createDiv({cls: "pw-actions"});
-        if (r.fm.archived !== true) { button(actions, "安排复习", () => {void edit(this.plugin,r.file,"schedule");}); button(actions, "记录复习", () => {void edit(this.plugin,r.file,"review");}); }
+        if (r.fm.archived !== true) { if(r.fm.type==="learning"||r.fm.note_kind==="interview_question")button(actions,"记录本次学习",()=>{void this.plugin.openLearningRecord(r.file);},true);button(actions, "安排复习", () => {void edit(this.plugin,r.file,"schedule");}); button(actions, "记录复习", () => {void edit(this.plugin,r.file,"review");}); }
         button(actions, r.fm.archived === true ? "恢复" : "归档", () => {void edit(this.plugin,r.file,"archive");});
       }
       if (items.length > this.limit) button(this.body, "再显示 40 条", () => {this.limit += 40;this.renderItems();});
@@ -152,8 +167,22 @@ module.exports = function studyViews({Modal, Notice, MarkdownRenderChild, TFile,
       if (!StudyCore.inScope(file, fm, this.plugin.settings.root)) { this.heading.setText("学习笔记入口"); this.sub.setText("此入口在实际章节、知识与资料笔记中显示。"); return; }
       this.heading.setText(file.basename); this.sub.setText(String(fm.topic || "未填主题") + " · 掌握程度：" + String(fm.mastery || "未记录") + (fm.archived === true ? " · 已归档" : ""));
       button(this.actions, "学习中心", () => open(this.plugin, this.plugin.settings.root + "/04_学习/学习中心.md"));
-      if (fm.archived !== true) { button(this.actions, "安排复习", () => {void edit(this.plugin,file,"schedule");}); button(this.actions,"记录复习",()=>{void edit(this.plugin,file,"review");},true); }
+      if (fm.archived !== true) { if(fm.type==="learning"||fm.note_kind==="interview_question")button(this.actions,"记录本次学习",()=>{void this.plugin.openLearningRecord(file);},true);button(this.actions, "安排复习", () => {void edit(this.plugin,file,"schedule");}); button(this.actions,"记录复习",()=>{void edit(this.plugin,file,"review");}); }
       button(this.actions, fm.archived === true ? "恢复" : "归档",()=>{void edit(this.plugin,file,"archive");});
+      if(fm.type==="learning"&&FlowCore){
+        const plan=FlowCore.chapterPlan(fm);
+        for(const [label,items] of [["本章目标",plan.goals],["验收标准",plan.checks]]){
+          this.body.createEl("h3",{text:label});const list=this.body.createEl("ul");
+          if(!items.length)list.createEl("li",{text:"待补齐本章具体要求。"});
+          for(const text of items)list.createEl("li",{text});
+        }
+        this.body.createEl("p",{text:"下一章："+(plan.nextTitle||"本章验收后规划")+" · "+(fm.chapter_passed===true?"本章已验收通过":"先完成本章验收"),cls:"pw-muted"});
+        if(fm.chapter_passed===true&&fm.archived!==true){
+          const next=Core.parentTargets(plan.next).map(t=>this.plugin.app.metadataCache.getFirstLinkpathDest(t,file.path)).find(f=>f&&f.path.startsWith(this.plugin.settings.root+"/04_学习/")&&f!==file);
+          if(next)button(this.body,"进入下一章 →",()=>open(this.plugin,next),true);
+          else if(plan.nextTitle)button(this.body,"新建下一章 →",()=>new CreateStudyModal(this.plugin,"learning",{title:plan.nextTitle,topic:fm.topic||"",previous:file}).open(),true);
+        }
+      }
       this.body.createEl("p", {text: "上次实际复习：" + (StudyCore.day(fm.last_review) || "未记录") + "　下次计划：" + (StudyCore.day(fm.next_review) || (fm.next_review ? "日期异常" : "未安排")), cls: "ps-review-date"});
       const nav = this.body.createDiv({cls:"pw-actions"});
       const hs = this.plugin.app.metadataCache.getFileCache(file)?.headings || [];

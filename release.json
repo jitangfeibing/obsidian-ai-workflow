@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "version": "1.1.1",
+  "version": "1.2.0",
   "systemRoot": "personal-system-starter",
   "plugins": [
     {
       "id": "personal-project-pages",
-      "version": "0.5.1",
+      "version": "0.7.1",
       "minAppVersion": "1.8.0"
     },
     {
@@ -18,7 +18,7 @@
     {
       "source": "vault-template/personal-system-starter/00_首页.md",
       "destination": "personal-system-starter/00_首页.md",
-      "sha256": "a4fe3c333a0adf81eae2cda005bacfe1c52e69a86449122e80a7c51848b00034"
+      "sha256": "1b61f0d75d604d0bac0d11608ddc133aa5d67fc180a21da6393e1c16e9dcbff6"
     },
     {
       "source": "vault-template/personal-system-starter/01_收集/.keep",
@@ -48,7 +48,7 @@
     {
       "source": "vault-template/personal-system-starter/03_目标与项目/目标与项目.md",
       "destination": "personal-system-starter/03_目标与项目/目标与项目.md",
-      "sha256": "a26f721b142360a3c9c7034f293dd8e04ad3d6d333abaa58cd8355d8fdae4b12"
+      "sha256": "c6308b3adae9a7e6884e52da5bade7a2ec4a957f0ee655aeb5444bbcc2257165"
     },
     {
       "source": "vault-template/personal-system-starter/03_目标与项目/项目/.keep",
@@ -83,7 +83,12 @@
     {
       "source": "vault-template/personal-system-starter/05_求职/求职中心.md",
       "destination": "personal-system-starter/05_求职/求职中心.md",
-      "sha256": "35f03b642309691f3f20a0d0cef90e2578a78f76f5f9749e2af131785544a67d"
+      "sha256": "583fdb642af5e3782fbdb1901219c2a7e70f03089fad1e27ccfc2f4d500eb650"
+    },
+    {
+      "source": "vault-template/personal-system-starter/05_求职/面试准备/.keep",
+      "destination": "personal-system-starter/05_求职/面试准备/.keep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "source": "vault-template/personal-system-starter/05_求职/面试记录/.keep",
@@ -93,7 +98,12 @@
     {
       "source": "vault-template/personal-system-starter/06_刷题/刷题中心.md",
       "destination": "personal-system-starter/06_刷题/刷题中心.md",
-      "sha256": "5455295135a85333f04944dfc3af7cd128f0eabedbea73b08e2695721622bb67"
+      "sha256": "bc6de9b91aa83fc1c6ad85c42af893d4a3c0b53c9042a9a4caf288771fa133ad"
+    },
+    {
+      "source": "vault-template/personal-system-starter/06_刷题/每日/.keep",
+      "destination": "personal-system-starter/06_刷题/每日/.keep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
       "source": "vault-template/personal-system-starter/06_刷题/题目/.keep",
@@ -103,12 +113,12 @@
     {
       "source": "vault-template/personal-system-starter/07_回顾/回顾中心.md",
       "destination": "personal-system-starter/07_回顾/回顾中心.md",
-      "sha256": "a9d2b851bbee68563e5a7a1d64532e90b16d22d38a6d735c1042f8f136f82471"
+      "sha256": "a63b2a1f3601c610d069123a3e54ddd4c74aa38d9ad91db8679d9d73fe1450a6"
     },
     {
       "source": "vault-template/personal-system-starter/07_回顾/归档中心.md",
       "destination": "personal-system-starter/07_回顾/归档中心.md",
-      "sha256": "15661209e7cd3a970c1c76174c0c3b6c0dffbaa26d6c8d6fa76b9e338cb23bb5"
+      "sha256": "4c03b8bf8b893f04796f045b3446987b43d344189171f3c3b17bdc26f4901ddc"
     },
     {
       "source": "vault-template/personal-system-starter/07_回顾/时间记录/.keep",
@@ -133,7 +143,7 @@
     {
       "source": "vault-template/personal-system-starter/08_生活/生活记录.md",
       "destination": "personal-system-starter/08_生活/生活记录.md",
-      "sha256": "15f4a046cff50d9b0fcb20d919fe3502277944a4e696f1f84d5055974c1c4869"
+      "sha256": "d3bd7bfb5c74f674f386650706af79caad4ca5db7849894088ae98e182e1f8fe"
     },
     {
       "source": "vault-template/personal-system-starter/90_视图/任务.base",
@@ -143,7 +153,12 @@
     {
       "source": "vault-template/personal-system-starter/90_视图/刷题.base",
       "destination": "personal-system-starter/90_视图/刷题.base",
-      "sha256": "6c4777f679e05d9fa01a4bfc4dd6691b4a561c22e03635026f18b91d5ae7358e"
+      "sha256": "59202ef00c9c0798024354897edecd60fea22e06583a0eb05a5e06e7cd1886ab"
+    },
+    {
+      "source": "vault-template/personal-system-starter/90_视图/回顾.base",
+      "destination": "personal-system-starter/90_视图/回顾.base",
+      "sha256": "15d22e356b9281c4ac06a404f5d0435f96e2b6fdbef0ab4405cd7d354d601704"
     },
     {
       "source": "vault-template/personal-system-starter/90_视图/学习.base",
@@ -156,6 +171,11 @@
       "sha256": "41c402c499339e77401d058d72e1b706d3444af6d70e652af4b90d92544ad867"
     },
     {
+      "source": "vault-template/personal-system-starter/90_视图/微信提醒.base",
+      "destination": "personal-system-starter/90_视图/微信提醒.base",
+      "sha256": "570f9ee1cd30185d69ab77449f94f96ee3b5b5c277de229db6337c1be49d1cbc"
+    },
+    {
       "source": "vault-template/personal-system-starter/90_视图/收集.base",
       "destination": "personal-system-starter/90_视图/收集.base",
       "sha256": "410de49f492d2b8c1d97b7c4af37f26da07dfdf908fe2aa5c9a0e020429b3f14"
@@ -163,7 +183,7 @@
     {
       "source": "vault-template/personal-system-starter/90_视图/求职.base",
       "destination": "personal-system-starter/90_视图/求职.base",
-      "sha256": "5767a7b0e7dbddacc3bc88971b42d27b98460088154b144b813a367a2b444b1b"
+      "sha256": "4c41ad888dfa778a972c276cf4af0cbfb249c54a602cfd8b1d755d0ebd9e60c5"
     },
     {
       "source": "vault-template/personal-system-starter/90_视图/生活.base",
@@ -176,9 +196,19 @@
       "sha256": "69a10e26060c600aff1053dd551ccb2f96be4f3338a28eafb06432dd2dba45ea"
     },
     {
+      "source": "vault-template/personal-system-starter/90_视图/算法每日学习.base",
+      "destination": "personal-system-starter/90_视图/算法每日学习.base",
+      "sha256": "e27d8d84fec662963ab00b17e21c7247aa4c6e1039e25e162dd16e214698ec53"
+    },
+    {
+      "source": "vault-template/personal-system-starter/90_视图/面试准备.base",
+      "destination": "personal-system-starter/90_视图/面试准备.base",
+      "sha256": "18f92c3dfd0e08659c38909af80db3dee0ca8584645a081b86c5002a2344e879"
+    },
+    {
       "source": "vault-template/personal-system-starter/90_视图/项目.base",
       "destination": "personal-system-starter/90_视图/项目.base",
-      "sha256": "e569ac1be5fd6d0f65dae92af2fa90fc760c4453938184e9a5da5865150a0966"
+      "sha256": "664742c38ee606241696bd60c9889976bce1338df76d89bbadd5b1eb5f67837f"
     },
     {
       "source": "vault-template/personal-system-starter/90_视图/首页.base",
@@ -188,17 +218,17 @@
     {
       "source": "vault-template/personal-system-starter/91_模板/任务.md",
       "destination": "personal-system-starter/91_模板/任务.md",
-      "sha256": "8238b79d65190366982c0aec550876f78a090c79e207c916e2375c79dddad0df"
+      "sha256": "0e0ab29981631488d69f0339e7572587bee034e5352e53527311dc917dad4879"
     },
     {
       "source": "vault-template/personal-system-starter/91_模板/刷题.md",
       "destination": "personal-system-starter/91_模板/刷题.md",
-      "sha256": "25d21db28d2164608b1e775a17313bb90e565bdfb5e27ca4dcb0e2db7ccef24e"
+      "sha256": "9d03b261950f349dc27c9cf36fa9076c98591820ec6b8c514e7ddcd11235d0ad"
     },
     {
       "source": "vault-template/personal-system-starter/91_模板/周回顾.md",
       "destination": "personal-system-starter/91_模板/周回顾.md",
-      "sha256": "46826ffacbb95a6de5c11d44b9e1d171d28b2c0f12d754b8ca95c8b872a46f81"
+      "sha256": "cbe18062c310ed67ee61dca3add8ac9669339e508989d1e86e1f08d779c13f8f"
     },
     {
       "source": "vault-template/personal-system-starter/91_模板/每日记录.md",
@@ -208,7 +238,7 @@
     {
       "source": "vault-template/personal-system-starter/91_模板/生活.md",
       "destination": "personal-system-starter/91_模板/生活.md",
-      "sha256": "fe63a8a82c5749318c77b73fde2dea8537da556bb23ac8fa0890e5f851fd85c5"
+      "sha256": "e0aa3548a2fda0094ec9c888951446c705c0a31717527ad695890092ecc06362"
     },
     {
       "source": "vault-template/personal-system-starter/91_模板/知识.md",
@@ -218,22 +248,27 @@
     {
       "source": "vault-template/personal-system-starter/91_模板/章节学习.md",
       "destination": "personal-system-starter/91_模板/章节学习.md",
-      "sha256": "3cdc7e312da71b85bf5f5f53bc1b1911d7b03a66b2f14414c70bd87e7b91fce2"
+      "sha256": "a96d32f5393ba0df29225b6064b3e8b63b656c82bb726bbcabbec862307ea2f6"
+    },
+    {
+      "source": "vault-template/personal-system-starter/91_模板/算法每日学习.md",
+      "destination": "personal-system-starter/91_模板/算法每日学习.md",
+      "sha256": "240bc75ed09bebd68ba50d8021f791f2ef684a8a054a70a3baa7de1586a3ac62"
     },
     {
       "source": "vault-template/personal-system-starter/91_模板/随手收集.md",
       "destination": "personal-system-starter/91_模板/随手收集.md",
-      "sha256": "d58adc3dce54c06fae3a78f51a11fdc974a254be96c10660d7a20f2c8f3aef5e"
+      "sha256": "0400394c4337916f2d14c9a8251f55380008dc188144b135cf46d38c196515a5"
     },
     {
       "source": "vault-template/personal-system-starter/91_模板/面试.md",
       "destination": "personal-system-starter/91_模板/面试.md",
-      "sha256": "b7a418bcad9313a297d53ab56d92eb53f085d5cbd643481b820b473834a2018f"
+      "sha256": "95c0ec0af421d67978767a078e79d8226dce54327e548220024485618c2ab5ba"
     },
     {
       "source": "vault-template/personal-system-starter/91_模板/项目.md",
       "destination": "personal-system-starter/91_模板/项目.md",
-      "sha256": "947ee0dc01fcea542a59a956bb839085c18de9722e9cb860af33a0626f080ab3"
+      "sha256": "68c3d82272701da0263d873a40efce52507b037fcc23b17f947c660acf1abe7a"
     },
     {
       "source": "vault-template/personal-system-starter/91_模板/项目文档.md",
@@ -243,12 +278,22 @@
     {
       "source": "vault-template/personal-system-starter/92_AI协作/AI 协作约定.md",
       "destination": "personal-system-starter/92_AI协作/AI 协作约定.md",
-      "sha256": "739a63839b7154ec2ee2ef394d36845e1749f1d9dfe3e4f9deef586f770a681d"
+      "sha256": "4f6fbf77939977cee1e1489bec13c8998f8a15e9e26fabc6d6fbd87163c44cac"
     },
     {
       "source": "vault-template/personal-system-starter/92_AI协作/MCP 接入说明.md",
       "destination": "personal-system-starter/92_AI协作/MCP 接入说明.md",
-      "sha256": "962eaf0b85dd0b168945679467dee4245b0bcc8c0adfb2e15a5701e543b78272"
+      "sha256": "d1277124a9e1af43f8c87ed76ed50eb5ce3324d3723959f832d45ea7d2e31e70"
+    },
+    {
+      "source": "vault-template/personal-system-starter/92_AI协作/ME.md",
+      "destination": "personal-system-starter/92_AI协作/ME.md",
+      "sha256": "8ebea9ec3b8a856713eb2007aff15b9225d5c268c3ca36b750b7b08dca2dd6fa"
+    },
+    {
+      "source": "vault-template/personal-system-starter/92_AI协作/Obsidian 格式与视图规范.md",
+      "destination": "personal-system-starter/92_AI协作/Obsidian 格式与视图规范.md",
+      "sha256": "aac442ecec42154963466800fd7cdf6771b91b61fd83a0dd0db97e36ce98e0fb"
     },
     {
       "source": "vault-template/personal-system-starter/92_AI协作/备份与恢复.md",
@@ -258,12 +303,22 @@
     {
       "source": "vault-template/personal-system-starter/92_AI协作/学习与复习使用.md",
       "destination": "personal-system-starter/92_AI协作/学习与复习使用.md",
-      "sha256": "bda946dc7de9da0d67a60040baaba7fdb78698d725221d0e8b431b8bcb6adb7c"
+      "sha256": "64fef436d75a6a5285998ebab33d75a6098c77483897688738876bfec1444121"
+    },
+    {
+      "source": "vault-template/personal-system-starter/92_AI协作/微信任务提醒.md",
+      "destination": "personal-system-starter/92_AI协作/微信任务提醒.md",
+      "sha256": "1ffd1bad19e1515f177fb7919f9357b52b54606eebb9cb92b2ac77d2e46dc6fe"
+    },
+    {
+      "source": "vault-template/personal-system-starter/92_AI协作/模块归档与检查.md",
+      "destination": "personal-system-starter/92_AI协作/模块归档与检查.md",
+      "sha256": "66028c0f2ea4e9b75cdfde33332fc0fb03424824d45944044d29ef38c6258070"
     },
     {
       "source": "vault-template/personal-system-starter/92_AI协作/网页收集使用.md",
       "destination": "personal-system-starter/92_AI协作/网页收集使用.md",
-      "sha256": "913c94432ee2c5850f0c97da9dc774c0ecd812d902caa46901a3d1c4a7cd69a8"
+      "sha256": "fe02508d6881ce3a570c5c6be3ff3cd6ecd817a8df04b2a68fb7fdc11da04693"
     },
     {
       "source": "vault-template/personal-system-starter/92_AI协作/跨聊天协作使用.md",
@@ -283,7 +338,12 @@
     {
       "source": "vault-template/personal-system-starter/开始使用.md",
       "destination": "personal-system-starter/开始使用.md",
-      "sha256": "c29f2b63bc553037df6c3d5babbd58313fc675bd8de0bdb9f92cc3eaf71a6bf2"
+      "sha256": "1e6d9c980fc09f22c3365d609faf6f263f008271e3ffbbb3e0260d267d4ba93f"
+    },
+    {
+      "source": "vault-template/personal-system-starter/系统关系.canvas",
+      "destination": "personal-system-starter/系统关系.canvas",
+      "sha256": "d1ac442fb74ed16c0c3d832da01bfb999f0b508adfc1c2585b21b4cc6cbe0463"
     },
     {
       "source": "plugins/personal-project-pages/plugin/assets/forest-banner.png",
@@ -293,17 +353,17 @@
     {
       "source": "plugins/personal-project-pages/plugin/main.js",
       "destination": ".obsidian/plugins/personal-project-pages/main.js",
-      "sha256": "d45f7c6c289771483dca568e34b7a2943e42dcd70973deef87b7ef98552dcfda"
+      "sha256": "644777c3b17e03637c45896422ebefda9929e104b51b781eeff61f635169a3cb"
     },
     {
       "source": "plugins/personal-project-pages/plugin/manifest.json",
       "destination": ".obsidian/plugins/personal-project-pages/manifest.json",
-      "sha256": "ac7b5c7302ce3f10456426589f15679ebcd3e0031cdd8f4fc7b8d5c07e077c19"
+      "sha256": "bade0bd0ca2cf0536283e648d1b5c8f7ac0cb6df6844c84194ec55e5989a133b"
     },
     {
       "source": "plugins/personal-project-pages/plugin/styles.css",
       "destination": ".obsidian/plugins/personal-project-pages/styles.css",
-      "sha256": "7b956e6e8e2a814981363e5a4d0f08c6e1b7812015e9627e457009fe30cf6a6b"
+      "sha256": "b1eab7f573887f7118d559f088f7df355488719f27cb3f824148e905a33ac030"
     },
     {
       "source": "plugins/personal-system-tools/plugin/main.js",

@@ -1,0 +1,27 @@
+filters:
+  and:
+  - note.is_example != true
+  - '!file.inFolder("personal-system-starter/99_迁移记录")'
+  - '!file.inFolder("personal-system-starter/91_模板")'
+  - file.inFolder("personal-system-starter")
+  - file.ext == "md"
+  - file.inFolder("personal-system-starter/06_刷题/每日")
+  - note.type == "exercise_daily"
+  - note.archived != true
+properties:
+  file.name:
+    displayName: 每日记录
+  note.study_date:
+    displayName: 学习日期
+  note.status:
+    displayName: 实际学习状态
+views:
+- type: table
+  name: 每日记录
+  order:
+  - file.name
+  - study_date
+  - status
+  sort:
+  - property: study_date
+    direction: DESC

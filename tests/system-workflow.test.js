@@ -1,9 +1,7 @@
 const test=require("node:test"),assert=require("node:assert/strict"),Module=require("node:module"),fs=require("node:fs");
-const {execFileSync}=require("node:child_process");
 const path=require("node:path");
 const P=path.resolve(__dirname,"../plugins/personal-system-tools")+"/";
-function parseYaml(text) {return JSON.parse(execFileSync("python",["-c","import sys,yaml,json;print(json.dumps(yaml.safe_load(sys.stdin.read()), default=str))"],{input:text,encoding:"utf8"}));}
-function stringifyYaml(obj){return execFileSync("python",["-c","import sys,yaml,json;print(yaml.safe_dump(json.load(sys.stdin),allow_unicode=True,sort_keys=False),end='')"],{input:JSON.stringify(obj),encoding:"utf8"});}
+const {parseYaml,stringifyYaml} = require("./yaml-codec");
 class TFile {constructor(path){this.path=path;this.basename=path.split("/").pop().replace(/\.md$/,"");}}
 class Plugin {constructor(app){this.app=app;}addCommand(){}addRibbonIcon(){}registerMarkdownCodeBlockProcessor(){}registerEvent(){}registerInterval(){}register(){}}
 class Modal{}class MarkdownRenderChild{}class Notice {constructor(text){Notice.messages.push(text);}}

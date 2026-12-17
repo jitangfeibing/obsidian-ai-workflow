@@ -1,8 +1,7 @@
 "use strict";
-const assert = require("node:assert/strict"), {spawnSync} = require("node:child_process");
+const assert = require("node:assert/strict");
 const Core = require("./src/core"), Study = require("./src/study-core")(Core), Home = require("./src/home-core");
-const yaml = (code, input) => {const r=spawnSync("python",["-c",code],{input,encoding:"utf8"});if(r.error || r.status!==0)throw new Error(r.stderr || String(r.error));return r.stdout;};
-const codec={parseYaml:s=>JSON.parse(yaml("import sys,yaml,json;print(json.dumps(yaml.safe_load(sys.stdin.read()),ensure_ascii=False,default=str))",s)),stringifyYaml:v=>yaml("import sys,yaml,json;print(yaml.safe_dump(json.load(sys.stdin),allow_unicode=True,sort_keys=False),end='')",JSON.stringify(v))};
+const codec = require("../../tests/yaml-codec");
 const root="personal-system-starter",today="2026-10-14";
 class File{constructor(path,content){Object.assign(this,{path,content,extension:"md",basename:path.split("/").pop().replace(/\.md$/,""),stat:{mtime:1}});}}
 class Vault{
